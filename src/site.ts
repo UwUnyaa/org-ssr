@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode } from 'react';
+import entryDates from 'virtual:org-ssg-entry-dates';
 
 /**
  * An org-mode page as compiled by orga: a React component that accepts the
@@ -8,76 +9,76 @@ export type OrgPageComponent = ComponentType<{
   components?: Record<string, ComponentType<{ children?: ReactNode }>>;
 }>;
 
-/** A single document (one .org file) belonging to a site. */
-export interface SiteDocument {
+/** A single entry: one .org file in org/, shown as a page on the site. */
+export interface Entry {
   /**
-   * URL-safe slug, relative to the site root. Plain for top-level docs
-   * (e.g. "about"), slash-separated for nested ones (e.g. "guides/install").
+   * URL-safe slug, relative to the site root. Plain for top-level entries
+   * (e.g. "hello-world"), slash-separated for nested ones (e.g. "notes/x").
    */
   slug: string;
   /** Human-readable title shown in the index and in <title>. */
   title: string;
   /** One-line description shown in the index (may be empty). */
   description: string;
-  /** Output href relative to the site root, e.g. "about/index.html". */
+  /**
+   * When the entry was last written, as an ISO 8601 string, from the write
+   * time (mtime) of the source document. Null when unknown.
+   */
+  date: string | null;
+  /** Output href relative to the site root, e.g. "hello-world/index.html". */
   href: string;
-  /** The compiled React component that renders this document. */
+  /** The compiled React component that renders this entry. */
   Component: OrgPageComponent;
 }
 
-/** A site: a directory under sites/ holding one or more documents. */
+/** The site: the name shown in the header and footer, and its entries. */
 export interface Site {
-  /** Site id, the directory name under sites/ (e.g. "starter"). */
-  id: string;
-  /** Human-readable name shown in the header and footer. */
   name: string;
-  /** URL prefix for every page in this site, e.g. "starter/". */
-  basePath: string;
-  documents: SiteDocument[];
+  entries: Entry[];
 }
+
+/**
+ * Name of the website, shown in the header, footer, and page titles.
+ * Change this to give the site its own name.
+ */
+export const SITE_NAME = 'org-ssg';
 
 /**
  * Every .org file is compiled by orga (default import) and also read as raw
  * text (?raw) so we can pull the title/description out of the front matter.
  * Both maps are keyed by the same import.meta.glob paths.
  */
-const componentModules = import.meta.glob('../sites/**/*.org', {
+const componentModules = import.meta.glob('../org/**/*.org', {
   eager: true,
   import: 'default',
 }) as Record<string, OrgPageComponent>;
 
-const sourceModules = import.meta.glob('../sites/**/*.org', {
+const sourceModules = import.meta.glob('../org/**/*.org', {
   query: '?raw',
   import: 'default',
   eager: true,
 }) as Record<string, string>;
 
 /** import.meta.glob paths are relative to this file, in src/. */
-const SITES_PREFIX = '../sites/';
+const ORG_PREFIX = '../org/';
 
 /**
- * Split a glob key into a site id and a slug. A site is a directory under
- * sites/; the slug is the file path inside it (minus the .org extension).
- * Returns null for files that do not match the expected layout.
+ * Split a glob key into an entry slug. org/ holds the site's entries; the
+ * slug is the file path inside it (minus the .org extension). Returns null
+ * for files that do not match the expected layout.
  */
-const splitKey = (key: string): { siteId: string; slug: string } | null => {
-  if (!key.startsWith(SITES_PREFIX)) {
+const splitKey = (key: string): string | null => {
+  if (!key.startsWith(ORG_PREFIX)) {
     return null;
   }
-  const rel = key.slice(SITES_PREFIX.length);
-  const slash = rel.indexOf('/');
-  if (slash === -1) {
-    return null;
-  }
-  const siteId = rel.slice(0, slash);
-  const file = rel.slice(slash + 1);
+  const file = key.slice(ORG_PREFIX.length);
   if (!file.endsWith('.org')) {
     return null;
   }
-  return { siteId, slug: file.slice(0, -'.org'.length) };
+  return file.slice(0, -'.org'.length);
 };
 
-/** "guides/getting-started" -> "Getting Start" (fallback display name). */
+/** "notes/ideas" -> "Ideas" (fallback display name). */
 const humanize = (slug: string): string => {
   const leaf = slug.split('/').pop() ?? slug;
   return leaf
@@ -108,44 +109,56 @@ const parseMeta = (
   };
 };
 
-const byTitle = (a: SiteDocument, b: SiteDocument): number =>
-  a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
-
-/** Discover every site and its documents from the sites/ directory. */
-const discoverSites = (): Site[] => {
-  const bySite = new Map<string, SiteDocument[]>();
-
-  for (const key of Object.keys(componentModules)) {
-    const parts = splitKey(key);
-    if (parts === null) {
-      continue;
+/**
+ * Default listing order: newest first. Entries are dated by the write time
+ * of their source document; entries without a known date come last, with
+ * the title as a tiebreak.
+ */
+const byDateDesc = (a: Entry, b: Entry): number => {
+  if (a.date !== null && b.date !== null) {
+    // ISO 8601 strings compare chronologically.
+    const diff = b.date.localeCompare(a.date);
+    if (diff !== 0) {
+      return diff;
     }
-    const { title, description } = parseMeta(
-      sourceModules[key] ?? '',
-      parts.slug,
-    );
-    const docs = bySite.get(parts.siteId) ?? [];
-    docs.push({
-      slug: parts.slug,
-      title,
-      description,
-      href: `${parts.slug}/index.html`,
-      Component: componentModules[key],
-    });
-    bySite.set(parts.siteId, docs);
+  } else if ((a.date === null) !== (b.date === null)) {
+    return a.date === null ? 1 : -1;
   }
-
-  return [...bySite.entries()]
-    .map(([id, documents]) => ({
-      id,
-      name: humanize(id),
-      basePath: `${id}/`,
-      documents: [...documents].sort(byTitle),
-    }))
-    .sort((a, b) =>
-      a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
-    );
+  return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
 };
 
-/** All discovered sites, with their documents sorted by title. */
-export const sites: Site[] = discoverSites();
+/** Format an entry date for display, e.g. "Nov 30, 2026". */
+export const formatDate = (iso: string): string =>
+  new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(iso));
+
+/**
+ * Discover the site's entries from the org/ directory, dated by the write
+ * time of each source document, and sorted newest first.
+ */
+const discoverEntries = (): Entry[] => {
+  const entries: Entry[] = [];
+  for (const key of Object.keys(componentModules)) {
+    const slug = splitKey(key);
+    if (slug === null) {
+      continue;
+    }
+    const { title, description } = parseMeta(sourceModules[key] ?? '', slug);
+    entries.push({
+      slug,
+      title,
+      description,
+      // Glob keys are relative to src/; the date map is keyed relative to
+      // the repository root.
+      date: entryDates[key.replace(/^\.\.\//, '')] ?? null,
+      href: `${slug}/index.html`,
+      Component: componentModules[key],
+    });
+  }
+  return entries.sort(byDateDesc);
+};
+
+/** The site: its name and its entries, newest first. */
+export const site: Site = {
+  name: SITE_NAME,
+  entries: discoverEntries(),
+};

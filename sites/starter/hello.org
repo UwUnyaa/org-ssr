@@ -1,6 +1,0 @@
-# Title: Hello
-# Description: A short greeting document.
-
-* Hello
-A small second document in the =starter= site, used to prove that a
-site can hold more than one page and that the index lists them all.

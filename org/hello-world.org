@@ -1,0 +1,11 @@
+# Title: Hello, world
+# Description: The first entry, proving that org/ files become dated entries.
+
+* Hello, world
+This is the first entry on the site. It lives in =org/hello-world.org= and
+is rendered from org-mode at build time. Its date comes from the file's
+write time, so editing the file bumps it up the listing.
+
+** How it works
+Add a new =.org= file to =org/= and it shows up on the index, newest first,
+with its title and description pulled out of the front matter.

@@ -1,34 +1,41 @@
-import type { Site } from '../site.ts';
+import { formatDate, type Site } from '../site.ts';
 
 export interface IndexPageProps {
   site: Site;
 }
 
 /**
- * The generated index for a site: a listing of every document on it, each
- * linking to that document's page. Rendered into the shared Page layout.
+ * The site index: a listing of every entry, newest first (the entries are
+ * already sorted by date in site.ts), each linking to that entry's page.
+ * Rendered into the shared Page layout.
  */
 export const IndexPage = ({ site }: IndexPageProps) => {
-  const { documents } = site;
-  const unit = documents.length === 1 ? 'document' : 'documents';
+  const { entries } = site;
+  const unit = entries.length === 1 ? 'entry' : 'entries';
   return (
     <section className="index">
-      <h1 className="index__title">Documents</h1>
+      <h1 className="index__title">Entries</h1>
       <p className="index__subtitle">
-        {documents.length} {unit} on the {site.name} site.
+        {entries.length} {unit} on the {site.name} site, newest first.
       </p>
-      {documents.length === 0 ? (
+      {entries.length === 0 ? (
         <p className="index__empty">
-          No documents yet. Add an <code>.org</code> file to get started.
+          No entries yet. Add an <code>.org</code> file to <code>org/</code> to
+          get started.
         </p>
       ) : (
         <ul className="index__list">
-          {documents.map((doc) => (
-            <li className="index__item" key={doc.href}>
-              <a className="index__link" href={doc.href}>
-                <span className="index__link-title">{doc.title}</span>
-                {doc.description !== '' && (
-                  <span className="index__link-desc">{doc.description}</span>
+          {entries.map((entry) => (
+            <li className="index__item" key={entry.href}>
+              <a className="index__link" href={entry.href}>
+                {entry.date !== null && (
+                  <time className="index__date" dateTime={entry.date}>
+                    {formatDate(entry.date)}
+                  </time>
+                )}
+                <span className="index__link-title">{entry.title}</span>
+                {entry.description !== '' && (
+                  <span className="index__link-desc">{entry.description}</span>
                 )}
               </a>
             </li>

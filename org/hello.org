@@ -1,0 +1,6 @@
+# Title: Hello
+# Description: A short greeting document.
+
+* Hello
+A small second entry, used to prove that the site can hold more than one
+page and that the index lists them all.

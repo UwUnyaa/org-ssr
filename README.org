@@ -1,5 +1,5 @@
 # Title: org-ssg
-# Description: A small multi-site static site starter built with Vite, React, and TypeScript.
+# Description: A small static site starter built with Vite, React, and TypeScript.
 
 * About
 org-ssg is a minimal static site starter: Vite + React + TypeScript, linted
@@ -7,9 +7,9 @@ with ESLint and formatted with Prettier. Content is written in org-mode and
 compiled to React at build time by orga; =npm run build= emits plain static
 files to =dist-ssr/= that can be hosted anywhere.
 
-Sites are multi-page: every =.org= file becomes its own page, each site gets
-an index page listing all of its documents, and the same static header and
-footer wrap every page.
+The site is multi-page: every =.org= file in =org/= becomes its own page (an
+*entry*), the index at /= lists them all newest first with their dates, and
+the same static header and footer wrap every page.
 
 ** An experiment in local AI coding
 This project is an experiment in using local AI models for agentic coding:
@@ -21,7 +21,7 @@ project from an empty directory to a working, buildable site.
 * Stack
 | Component  | Choice                                              |
 |------------+-----------------------------------------------------|
-| Content    | org-mode (=sites/<site>/*.org=), compiled by orga  |
+| Content    | org-mode (=org/*.org=), compiled by orga            |
 | Build      | Vite 8 (SSR render to static HTML)                  |
 | UI         | React 19 + TypeScript                               |
 | Linting    | ESLint 10 (flat config) + typescript-eslint         |
@@ -35,19 +35,29 @@ npm run build # emit the static site to dist-ssr/
 #+END_SRC
 
 * Content model
-A *site* is a directory under =sites/=; each =.org= file inside it is a
-*document*. The build generates, per site:
+The site's content lives in =org/=: each =.org= file (including in
+subdirectories) is an *entry*. The build generates:
 
-- an index page (=<site>/index.html=) that lists every document on the site, and
-- one page per document (=<site>/<doc>/index.html=).
+- an index page (at =/=) that lists every entry, newest first, and
+- one page per entry (=<slug>/index.html=).
 
-Each document reads its title and description from the org front matter,
-which is also what shows up in the generated index:
+Each entry reads its title and description from the org front matter, which
+is also what shows up in the generated index:
 
 #+BEGIN_SRC org
 # Title: About
 # Description: What the starter is and how it fits together.
 #+END_SRC
+
+** Dates and ordering
+Every entry is dated by the *write time of its source document* (the file
+mtime). The date shows up as a kicker above the entry's content and in the
+index listing, and the index is sorted newest first by default, so editing
+an entry's file bumps it up the listing. Dates are read from the file
+system at build time by a small Vite plugin (=vite.dates.ts=), which also
+keeps them current in the dev server. Note the date is a property of your
+working copy: a fresh checkout gets the checkout time, not the original
+write time.
 
 * Scripts
 | Script                 | What it does                               |
@@ -64,20 +74,24 @@ which is also what shows up in the generated index:
 #+BEGIN_SRC text
 org-ssg/
 ├── index.html             # dev entry HTML
-├── sites/starter/         # a "site" (a directory of documents)
-│   ├── about.org          # a document (becomes its own page)
-│   └── hello.org          # a document
+├── org/                   # the site's content: one .org file per entry
+│   ├── .gitkeep           # keeps the directory in git when it is empty
+│   ├── a-second-entry.org # an entry (becomes its own page)
+│   ├── about.org          # an entry
+│   ├── hello-world.org    # an entry
+│   └── hello.org          # an entry
+├── vite.dates.ts          # Vite plugin: entry dates from file write time
 ├── make-static.mjs        # writes the static pages from the SSR bundle
 ├── public/favicon.svg     # copied as-is into dist-ssr/
 ├── src/
 │   ├── main.tsx           # dev entry, renders one page with HMR
-│   ├── entry-ssr.tsx      # SSR entry, renders every page of every site
+│   ├── entry-ssr.tsx      # SSR entry, renders the index + every entry
 │   ├── spa.ts             # minimal SPA layer, shipped as spa.js
-│   ├── site.ts            # discovers sites/documents, reads front matter
-│   ├── layout.tsx         # static Header + Footer + Page wrapper
-│   ├── index-page.tsx     # the generated index listing component
+│   ├── site.ts            # discovers entries in org/, reads front matter
+│   ├── virtual.d.ts       # ambient type for the dates virtual module
 │   ├── org-components.tsx # orga component map shared by dev and SSR
 │   ├── org.d.ts           # ambient type for *.org imports
+│   ├── components/        # Header, Footer, Page and IndexPage
 │   └── index.css          # base styles, theme vars, layout + index styles
 └── dist-ssr/              # static build output (generated)
 #+END_SRC
@@ -95,18 +109,17 @@ JavaScript disabled), but they also load one small client script, =spa.js=
   falls back to a normal browser page load.
 
 The library lives in =src/spa.ts= (readable, framework-free TypeScript) and
-ships as =spa.js=. Each site's SPA boundary comes from a
-=<meta name="spa-root">= tag; put =data-spa="false"= on any link to opt it
-out. Meta tags of incoming pages are not synced yet — only the title is.
+ships as =spa.js=. The site is a single SPA boundary spanning the whole
+origin; put =data-spa="false"= on any link to opt it out. Meta tags of
+incoming pages are not synced yet — only the title is.
 
 * Build output
 =dist-ssr/= is self-contained — the only client JavaScript is the small
-SPA layer from above (no React code ships). For the bundled =starter= site
-it contains:
+SPA layer from above (no React code ships). With the bundled example
+entries it contains:
 
-- =index.html= (the root index at =/=; redirects to the only site)
-- =starter/index.html= (the generated index listing all documents)
-- =starter/about/index.html= and =starter/hello/index.html= (the documents)
+- =index.html= (the index at =/=, listing all entries newest first)
+- one =<slug>/index.html= per entry (e.g. =hello-world/index.html=)
 - =spa.js= (the SPA layer loaded by every page)
 - =entry-ssr.js= (the SSR bundle that produced them; not loaded by the page)
 - =favicon.svg=

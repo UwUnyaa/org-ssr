@@ -1,0 +1,7 @@
+# Title: A second entry
+# Description: A newer entry, listed above the first one.
+
+* A second entry
+A second entry in =org/=. The index lists entries newest first, dated by
+the write time of their source document, so this one — written after
+"Hello, world" — shows up above it.

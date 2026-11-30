@@ -1,10 +1,11 @@
 import orga from '@orgajs/rollup';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { entryDates } from './vite.dates.ts';
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), orga()],
+  plugins: [react(), orga(), entryDates()],
   build: {
     outDir: 'dist-ssr',
     // TODO(temporary): emptyOutDir forces a from-scratch rebuild of the whole
