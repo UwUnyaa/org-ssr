@@ -1,41 +1,59 @@
 # Title: org-ssg
-:PROPERTIES:
-:Description: A small static site starter built with Vite, React, and TypeScript.
-:END:
+# Description: A small multi-site static site starter built with Vite, React, and TypeScript.
 
 * About
 org-ssg is a minimal static site starter: Vite + React + TypeScript, linted
-with ESLint and formatted with Prettier. The page is written in org-mode
-(=README.org=) and compiled to React at build time by orga; =npm run build=
-outputs plain static files to =dist-ssr/= that can be hosted anywhere.
+with ESLint and formatted with Prettier. Content is written in org-mode and
+compiled to React at build time by orga; =npm run build= emits plain static
+files to =dist-ssr/= that can be hosted anywhere.
+
+Sites are multi-page: every =.org= file becomes its own page, each site gets
+an index page listing all of its documents, and the same static header and
+footer wrap every page.
 
 ** An experiment in local AI coding
 This project is an experiment in using local AI models for agentic coding:
 the whole setup (toolchain, components, styles, and this README) was driven
-by an AI coding agent working with locally-run models, rather than cloud
-LLM APIs. The goal is to see how far a local-only agent workflow can take a
+by an AI coding agent working with locally-run models, rather than cloud LLM
+APIs. The goal is to see how far a local-only agent workflow can take a
 project from an empty directory to a working, buildable site.
 
 * Stack
-| Component  | Choice                                             |
-|------------+----------------------------------------------------|
-| Content    | org-mode (=README.org=), compiled by orga          |
-| Build      | Vite 8                                             |
-| UI         | React 19 + TypeScript                              |
-| Linting    | ESLint 10 (flat config) + typescript-eslint        |
-| Formatting | Prettier                                           |
+| Component  | Choice                                              |
+|------------+-----------------------------------------------------|
+| Content    | org-mode (=sites/<site>/*.org=), compiled by orga  |
+| Build      | Vite 8 (SSR render to static HTML)                  |
+| UI         | React 19 + TypeScript                               |
+| Linting    | ESLint 10 (flat config) + typescript-eslint         |
+| Formatting | Prettier                                            |
 
 * Getting started
 #+BEGIN_SRC sh
 npm install
 npm run dev   # start the dev server with HMR
+npm run build # emit the static site to dist-ssr/
+#+END_SRC
+
+* Content model
+A *site* is a directory under =sites/=; each =.org= file inside it is a
+*document*. The build generates, per site:
+
+- an index page (=<site>/index.html=) that lists every document on the site, and
+- one page per document (=<site>/<doc>/index.html=).
+
+Each document reads its title and description from the org front matter,
+which is also what shows up in the generated index:
+
+#+BEGIN_SRC org
+# Title: About
+# Description: What the starter is and how it fits together.
 #+END_SRC
 
 * Scripts
 | Script                 | What it does                               |
 |------------------------+--------------------------------------------|
 | =npm run dev=          | Start the Vite dev server                  |
-| =npm run build=        | Type-check, SSR render, emit =dist-ssr/= |
+| =npm run build=        | Type-check, SSR render, emit =dist-ssr/=   |
 | =npm run preview=      | Serve the production build locally         |
 | =npm run lint=         | Run ESLint over the project                |
 | =npm run lint:fix=     | Run ESLint with =--fix=                    |
@@ -45,22 +63,33 @@ npm run dev   # start the dev server with HMR
 * Project layout
 #+BEGIN_SRC text
 org-ssg/
-├── index.html            # dev entry HTML
-├── README.org            # site content (org-mode source of truth)
-├── make-static.mjs       # writes the static HTML from the SSR bundle
-├── public/favicon.svg    # copied as-is into dist-ssr/
+├── index.html             # dev entry HTML
+├── sites/starter/         # a "site" (a directory of documents)
+│   ├── about.org          # a document (becomes its own page)
+│   └── hello.org          # a document
+├── make-static.mjs        # writes the static pages from the SSR bundle
+├── public/favicon.svg     # copied as-is into dist-ssr/
 ├── src/
-│   ├── main.tsx          # dev entry, renders the org page
-│   ├── entry-ssr.tsx     # SSR entry, renders the org page to HTML
-│   ├── org-components.tsx # component map shared by dev and SSR
-│   ├── org.d.ts          # ambient type for *.org imports
-│   └── index.css         # global base styles + theme vars
-└── dist-ssr/             # static build output (generated)
+│   ├── main.tsx           # dev entry, renders one page with HMR
+│   ├── entry-ssr.tsx      # SSR entry, renders every page of every site
+│   ├── site.ts            # discovers sites/documents, reads front matter
+│   ├── layout.tsx         # static Header + Footer + Page wrapper
+│   ├── index-page.tsx     # the generated index listing component
+│   ├── org-components.tsx # orga component map shared by dev and SSR
+│   ├── org.d.ts           # ambient type for *.org imports
+│   └── index.css          # base styles, theme vars, layout + index styles
+└── dist-ssr/              # static build output (generated)
 #+END_SRC
 
 * Build output
-=dist-ssr/= is self-contained — no client JavaScript at all:
+=dist-ssr/= is self-contained — no client JavaScript. For the bundled
+=starter= site it contains:
 
-- =index.html= (pre-rendered org content, CSS inlined)
-- =entry-ssr.js= (the SSR bundle that produced it; not loaded by the page)
+- =starter/index.html= (the generated index listing all documents)
+- =starter/about/index.html= and =starter/hello/index.html= (the documents)
+- =entry-ssr.js= (the SSR bundle that produced them; not loaded by the page)
 - =favicon.svg=
+
+*NOTE*: the build currently regenerates *everything* on every run — there is
+no incremental / change-detection caching yet. This is a deliberate temporary
+measure; see the =TODO= notes in =make-static.mjs= and =vite.config.ts=.

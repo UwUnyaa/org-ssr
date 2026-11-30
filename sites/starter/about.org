@@ -1,0 +1,12 @@
+# Title: About
+# Description: What the starter is and how it fits together.
+
+* About
+org-ssg is a minimal static site starter: Vite + React + TypeScript, linted
+with ESLint and formatted with Prettier. Pages are written in org-mode and
+compiled to React at build time by orga, then emitted as plain static files.
+
+* How it is organised
+A *site* is a directory under =sites/= holding one or more org documents.
+Every document becomes its own page, and each site gets an index page that
+lists all of its documents. The same static header and footer wrap every page.

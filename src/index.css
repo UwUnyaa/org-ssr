@@ -50,7 +50,7 @@
   width: 1126px;
   max-width: 100%;
   margin: 0 auto;
-  text-align: center;
+  text-align: left;
   border-inline: 1px solid var(--border);
   min-height: 100svh;
   display: flex;
@@ -100,4 +100,101 @@ code {
   border-radius: 4px;
   color: var(--text-h);
   background: var(--code-bg);
+}
+
+/* ---- Layout: main content, header, footer ----------------------------- */
+
+main.page__main {
+  flex: 1 1 auto;
+  padding: 8px 24px 48px;
+  box-sizing: border-box;
+}
+
+.site-header {
+  border-bottom: 1px solid var(--border);
+}
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 24px;
+}
+.site-header__brand {
+  font-family: var(--heading);
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.2;
+  color: var(--text-h);
+  text-decoration: none;
+}
+.site-header__nav {
+  display: flex;
+  gap: 8px;
+}
+.site-header__link {
+  color: var(--text);
+  text-decoration: none;
+  font-size: 15px;
+  padding: 4px 10px;
+  border-radius: 4px;
+}
+.site-header__link:hover {
+  color: var(--text-h);
+  background: var(--accent-bg);
+}
+
+.site-footer {
+  border-top: 1px solid var(--border);
+}
+.site-footer__inner {
+  padding: 14px 24px;
+}
+.site-footer__text {
+  font-size: 14px;
+  color: var(--text);
+}
+
+/* ---- Index: listing of a site's documents ----------------------------- */
+
+.index__title {
+  font-size: 40px;
+  letter-spacing: -1px;
+  margin: 8px 0 8px;
+}
+.index__subtitle {
+  margin: 0 0 24px;
+  color: var(--text);
+}
+.index__empty {
+  margin: 8px 0 0;
+  color: var(--text);
+}
+.index__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+.index__item + .index__item {
+  border-top: 1px solid var(--border);
+}
+.index__link {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 6px;
+  text-decoration: none;
+}
+.index__link:hover {
+  background: var(--accent-bg);
+}
+.index__link-title {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--text-h);
+}
+.index__link-desc {
+  font-size: 15px;
+  color: var(--text);
 }

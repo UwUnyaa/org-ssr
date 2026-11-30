@@ -1,11 +1,39 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
-import Page from '../README.org';
-import { components } from './org-components.tsx';
+import { components as orgComponents } from './org-components.tsx';
+import { Page } from './layout.tsx';
+import { sites } from './site.ts';
+
+/**
+ * Dev entry: renders one page so you can edit org content with HMR. It picks
+ * the first document of the first site. The full multi-page output (index +
+ * every document) is produced at build time by entry-ssr.tsx.
+ */
+function devPage() {
+  const site = sites[0];
+  if (!site || site.documents.length === 0) {
+    return (
+      <Page
+        site={{ id: 'org-ssg', name: 'org-ssg', basePath: '', documents: [] }}
+        indexHref="index.html"
+      >
+        <p>
+          No site documents found. Add an <code>.org</code> file under{' '}
+          <code>sites/&lt;site&gt;/</code>.
+        </p>
+      </Page>
+    );
+  }
+  const doc = site.documents[0];
+  const Body = doc.Component;
+  return (
+    <Page site={site} indexHref="../index.html">
+      <Body components={orgComponents} />
+    </Page>
+  );
+}
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <Page components={components} />
-  </StrictMode>,
+  <StrictMode>{devPage()}</StrictMode>,
 );
