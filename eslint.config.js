@@ -26,7 +26,11 @@ export default tseslint.config(
     rules: {
       semi: ['error', 'always'],
       indent: ['error', 2],
-      'max-len': ['error', 80],
+      'max-len': [
+        'error',
+        80,
+        { ignoreStrings: true, ignoreTemplateLiterals: true },
+      ],
       'brace-style': ['error', '1tbs'],
       curly: ['error', 'all'],
       'no-restricted-syntax': [

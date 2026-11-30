@@ -104,6 +104,7 @@ out. Meta tags of incoming pages are not synced yet — only the title is.
 SPA layer from above (no React code ships). For the bundled =starter= site
 it contains:
 
+- =index.html= (the root index at =/=; redirects to the only site)
 - =starter/index.html= (the generated index listing all documents)
 - =starter/about/index.html= and =starter/hello/index.html= (the documents)
 - =spa.js= (the SPA layer loaded by every page)

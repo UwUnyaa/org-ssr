@@ -4,13 +4,21 @@ import { Page } from './components/Page.tsx';
 import { IndexPage } from './components/IndexPage.tsx';
 import { sites } from './site.ts';
 
+/** A site, as needed by make-static.mjs for the root index page. */
+export interface GeneratedSite {
+  /** Human-readable name shown at the root, e.g. "Starter". */
+  name: string;
+  /** URL prefix for the site, e.g. "starter/". */
+  basePath: string;
+}
+
 /**
  * A fully rendered page ready to be written to disk by make-static.mjs.
  */
 export interface GeneratedPage {
   /** Output path relative to the dist root, e.g. "starter/about/index.html". */
   path: string;
-  /** Rendered body HTML, placed inside <div id="root">. */
+  /** Rendered body HTML, placed inside <div id="page-content">. */
   html: string;
   /** Content of the <title> element. */
   title: string;
@@ -58,4 +66,10 @@ for (const site of sites) {
   }
 }
 
-export { pages };
+/** Sites for the root index page (name + output path prefix). */
+const siteList: GeneratedSite[] = sites.map((site) => ({
+  name: site.name,
+  basePath: site.basePath,
+}));
+
+export { pages, siteList };
