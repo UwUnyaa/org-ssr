@@ -38,7 +38,9 @@ if (container !== null) {
   /** True when the link points at a page of the current site. */
   const isSameSite = (href: string): boolean => {
     const url = new URL(href, location.href);
-    if (url.origin !== location.origin) return false;
+    if (url.origin !== location.origin) {
+      return false;
+    }
     const root = siteRoot().replace(/\/+$/, '');
     return (
       root === '' ||
@@ -50,7 +52,9 @@ if (container !== null) {
   /** Swap in the new page's content container and title. */
   const render = (doc: Document): void => {
     const next = doc.getElementById('page-content');
-    if (next === null) throw new Error('page has no #page-content');
+    if (next === null) {
+      throw new Error('page has no #page-content');
+    }
     document.title = doc.title;
     container.replaceChildren(...Array.from(next.children));
   };
@@ -60,7 +64,9 @@ if (container !== null) {
     const response = await fetch(url, {
       headers: { Accept: 'text/html' },
     });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
     const type = response.headers.get('content-type') ?? '';
     if (!type.includes('text/html')) {
       throw new Error('not an HTML page');
@@ -76,7 +82,9 @@ if (container !== null) {
 
   /** SPA navigation: save scroll, fetch, swap, add a history entry. */
   const visit = async (url: string): Promise<void> => {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     busy = true;
     try {
       const state = history.state as { scroll?: number } | null;
@@ -101,7 +109,9 @@ if (container !== null) {
 
   /** Back/forward: re-render the current URL and restore scroll. */
   const restore = async (): Promise<void> => {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     busy = true;
     try {
       const state = history.state as { scroll?: number } | null;
@@ -117,25 +127,39 @@ if (container !== null) {
   };
 
   const onClick = (event: MouseEvent): void => {
-    if (!isSignificant(event)) return;
+    if (!isSignificant(event)) {
+      return;
+    }
     const target = event.target;
     const link =
       target instanceof Element
         ? target.closest<HTMLAnchorElement>('a[href]')
         : null;
-    if (link === null) return;
-    if (link.target === '_blank') return;
-    if (link.hasAttribute('download')) return;
-    if (link.closest('[data-spa="false"]') !== null) return;
+    if (link === null) {
+      return;
+    }
+    if (link.target === '_blank') {
+      return;
+    }
+    if (link.hasAttribute('download')) {
+      return;
+    }
+    if (link.closest('[data-spa="false"]') !== null) {
+      return;
+    }
 
     const url = new URL(link.getAttribute('href') ?? '', location.href);
-    if (url.origin !== location.origin) return;
+    if (url.origin !== location.origin) {
+      return;
+    }
 
     // A same-document link (e.g. an in-page anchor): let the browser do it.
     if (url.pathname === location.pathname && url.search === location.search) {
       return;
     }
-    if (!isSameSite(url.href)) return;
+    if (!isSameSite(url.href)) {
+      return;
+    }
 
     event.preventDefault();
     void visit(url.href);

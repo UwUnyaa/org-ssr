@@ -61,13 +61,19 @@ const SITES_PREFIX = '../sites/';
  * Returns null for files that do not match the expected layout.
  */
 const splitKey = (key: string): { siteId: string; slug: string } | null => {
-  if (!key.startsWith(SITES_PREFIX)) return null;
+  if (!key.startsWith(SITES_PREFIX)) {
+    return null;
+  }
   const rel = key.slice(SITES_PREFIX.length);
   const slash = rel.indexOf('/');
-  if (slash === -1) return null;
+  if (slash === -1) {
+    return null;
+  }
   const siteId = rel.slice(0, slash);
   const file = rel.slice(slash + 1);
-  if (!file.endsWith('.org')) return null;
+  if (!file.endsWith('.org')) {
+    return null;
+  }
   return { siteId, slug: file.slice(0, -'.org'.length) };
 };
 
@@ -111,7 +117,9 @@ const discoverSites = (): Site[] => {
 
   for (const key of Object.keys(componentModules)) {
     const parts = splitKey(key);
-    if (parts === null) continue;
+    if (parts === null) {
+      continue;
+    }
     const { title, description } = parseMeta(
       sourceModules[key] ?? '',
       parts.slug,
