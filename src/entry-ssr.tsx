@@ -19,15 +19,13 @@ export interface GeneratedPage {
 }
 
 /** Depth of a document page below the site root, from its slug. */
-function depthOf(slug: string): number {
-  return slug ? slug.split('/').length : 0;
-}
+const depthOf = (slug: string): number => (slug ? slug.split('/').length : 0);
 
 /** Relative link from a page at the given slug back to the site index. */
-function indexHrefFor(slug: string): string {
+const indexHrefFor = (slug: string): string => {
   const depth = depthOf(slug);
   return depth > 0 ? '../'.repeat(depth) + 'index.html' : 'index.html';
-}
+};
 
 const pages: GeneratedPage[] = [];
 

@@ -10,7 +10,7 @@ import { sites } from './site.ts';
  * the first document of the first site. The full multi-page output (index +
  * every document) is produced at build time by entry-ssr.tsx.
  */
-function devPage() {
+const devPage = () => {
   const site = sites[0];
   if (!site || site.documents.length === 0) {
     return (
@@ -32,7 +32,7 @@ function devPage() {
       <Body components={orgComponents} />
     </Page>
   );
-}
+};
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>{devPage()}</StrictMode>,

@@ -10,16 +10,15 @@ const { pages } = await import('./dist-ssr/entry-ssr.js');
 const css = readFileSync(new URL('src/index.css', root), 'utf8');
 
 // Escape text that goes into the <title> element and the description attribute.
-function escapeHtml(value) {
-  return value
+const escapeHtml = (value) =>
+  value
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
-}
 
-function renderDoc(page) {
-  return `<!doctype html>
+const renderDoc = (page) =>
+  `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -38,7 +37,6 @@ ${page.html}
   </body>
 </html>
 `;
-}
 
 if (pages.length === 0) {
   console.warn('no pages written: no sites found under sites/');

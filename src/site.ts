@@ -60,7 +60,7 @@ const SITES_PREFIX = '../sites/';
  * sites/; the slug is the file path inside it (minus the .org extension).
  * Returns null for files that do not match the expected layout.
  */
-function splitKey(key: string): { siteId: string; slug: string } | null {
+const splitKey = (key: string): { siteId: string; slug: string } | null => {
   if (!key.startsWith(SITES_PREFIX)) return null;
   const rel = key.slice(SITES_PREFIX.length);
   const slash = rel.indexOf('/');
@@ -69,29 +69,29 @@ function splitKey(key: string): { siteId: string; slug: string } | null {
   const file = rel.slice(slash + 1);
   if (!file.endsWith('.org')) return null;
   return { siteId, slug: file.slice(0, -'.org'.length) };
-}
+};
 
 /** "guides/getting-started" -> "Getting Start" (fallback display name). */
-function humanize(slug: string): string {
+const humanize = (slug: string): string => {
   const leaf = slug.split('/').pop() ?? slug;
   return leaf
     .replace(/[-_]+/g, ' ')
     .replace(/\b\w/g, (c) => c.toUpperCase())
     .trim();
-}
+};
 
 /**
  * Pull the title and description out of the org front matter. Both are read
  * from org comment lines (# Title:, # Description:), with the properties-block
  * form (:Description:) supported as a fallback.
  */
-function parseMeta(
+const parseMeta = (
   raw: string,
   slug: string,
 ): {
   title: string;
   description: string;
-} {
+} => {
   const title = /^#\s*Title:\s*(.+)$/m.exec(raw)?.[1]?.trim();
   const description =
     /^#\s*Description:\s*(.+)$/m.exec(raw)?.[1]?.trim() ||
@@ -100,14 +100,13 @@ function parseMeta(
     title: title || humanize(slug),
     description: description ?? '',
   };
-}
+};
 
-function byTitle(a: SiteDocument, b: SiteDocument): number {
-  return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
-}
+const byTitle = (a: SiteDocument, b: SiteDocument): number =>
+  a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
 
 /** Discover every site and its documents from the sites/ directory. */
-function discoverSites(): Site[] {
+const discoverSites = (): Site[] => {
   const bySite = new Map<string, SiteDocument[]>();
 
   for (const key of Object.keys(componentModules)) {
@@ -138,7 +137,7 @@ function discoverSites(): Site[] {
     .sort((a, b) =>
       a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
     );
-}
+};
 
 /** All discovered sites, with their documents sorted by title. */
 export const sites: Site[] = discoverSites();

@@ -27,6 +27,18 @@ export default tseslint.config(
       semi: ['error', 'always'],
       indent: ['error', 2],
       'max-len': ['error', 80],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'FunctionDeclaration',
+          message:
+            'Avoid function declarations; use an arrow function in a const.',
+        },
+        {
+          selector: ':not(MethodDefinition) > FunctionExpression',
+          message: 'Avoid function expressions; use an arrow function.',
+        },
+      ],
     },
   },
 );
