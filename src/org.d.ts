@@ -1,8 +1,8 @@
 declare module '*.org' {
-  import type { ComponentType, ReactNode } from 'react'
+  import type { ComponentType, ReactNode } from 'react';
 
   const Page: ComponentType<{
-    components?: Record<string, ComponentType<{ children?: ReactNode }>>
-  }>
-  export default Page
+    components?: Record<string, ComponentType<{ children?: ReactNode }>>;
+  }>;
+  export default Page;
 }

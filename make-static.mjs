@@ -1,15 +1,16 @@
 // Turn the SSR bundle (org -> React -> HTML string) into a static HTML file.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs';
 
-const root = new URL('.', import.meta.url)
-const { html } = await import('./dist-ssr/entry-ssr.js')
+const root = new URL('.', import.meta.url);
+const { html } = await import('./dist-ssr/entry-ssr.js');
 
-const css = readFileSync(new URL('src/index.css', root), 'utf8')
-const template = readFileSync(new URL('index.html', root), 'utf8')
+const css = readFileSync(new URL('src/index.css', root), 'utf8');
+const template = readFileSync(new URL('index.html', root), 'utf8');
 
 // Keep the static document in sync with the dev entry (index.html).
-const title = /<title>([\s\S]*?)<\/title>/.exec(template)?.[1] ?? 'org-ssg'
-const description = /name="description"\s+content="([^"]*)"/.exec(template)?.[1] ?? ''
+const title = /<title>([\s\S]*?)<\/title>/.exec(template)?.[1] ?? 'org-ssg';
+const description =
+  /name="description"\s+content="([^"]*)"/.exec(template)?.[1] ?? '';
 
 const doc = `<!doctype html>
 <html lang="en">
@@ -29,7 +30,7 @@ ${html}
     </div>
   </body>
 </html>
-`
+`;
 
-writeFileSync(new URL('dist-ssr/index.html', root), doc)
-console.log(`wrote dist-ssr/index.html (${doc.length} chars)`)
+writeFileSync(new URL('dist-ssr/index.html', root), doc);
+console.log(`wrote dist-ssr/index.html (${doc.length} chars)`);

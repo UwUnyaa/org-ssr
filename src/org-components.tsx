@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactNode } from 'react';
 
 /**
  * Render-time component map shared by the dev entry (main.tsx) and the SSR
@@ -7,5 +7,7 @@ import type { ReactNode } from 'react'
  * export-only, as required by react-refresh/only-export-components.
  */
 export const components = {
-  h1: ({ children }: { children?: ReactNode }) => <h1 className="org-h1">{children}</h1>,
-}
+  h1: ({ children }: { children?: ReactNode }) => (
+    <h1 className="org-h1">{children}</h1>
+  ),
+};
