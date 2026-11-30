@@ -1,7 +1,7 @@
 import { renderToString } from 'react-dom/server';
 import { components as orgComponents } from './org-components.tsx';
-import { Page } from './layout.tsx';
-import { IndexPage } from './index-page.tsx';
+import { Page } from './components/Page.tsx';
+import { IndexPage } from './components/IndexPage.tsx';
 import { sites } from './site.ts';
 
 /**

@@ -1,10 +1,14 @@
-import type { Site } from './site.ts';
+import type { Site } from '../site.ts';
+
+export interface IndexPageProps {
+  site: Site;
+}
 
 /**
  * The generated index for a site: a listing of every document on it, each
  * linking to that document's page. Rendered into the shared Page layout.
  */
-export const IndexPage = ({ site }: { site: Site }) => {
+export const IndexPage = ({ site }: IndexPageProps) => {
   const { documents } = site;
   const unit = documents.length === 1 ? 'document' : 'documents';
   return (
@@ -34,3 +38,5 @@ export const IndexPage = ({ site }: { site: Site }) => {
     </section>
   );
 };
+
+export default IndexPage;

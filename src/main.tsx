@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import { components as orgComponents } from './org-components.tsx';
-import { Page } from './layout.tsx';
+import { Page } from './components/Page.tsx';
 import { sites } from './site.ts';
 
 /**
