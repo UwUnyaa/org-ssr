@@ -72,6 +72,7 @@ org-ssg/
 ├── src/
 │   ├── main.tsx           # dev entry, renders one page with HMR
 │   ├── entry-ssr.tsx      # SSR entry, renders every page of every site
+│   ├── spa.ts             # minimal SPA layer, shipped as spa.js
 │   ├── site.ts            # discovers sites/documents, reads front matter
 │   ├── layout.tsx         # static Header + Footer + Page wrapper
 │   ├── index-page.tsx     # the generated index listing component
@@ -81,12 +82,31 @@ org-ssg/
 └── dist-ssr/              # static build output (generated)
 #+END_SRC
 
+* Navigation
+The generated pages are a proper multi-page site (everything works with
+JavaScript disabled), but they also load one small client script, =spa.js=
+(≈2 KB minified), which turns them into an SPA:
+
+- clicking a link inside the same site fetches the page and swaps the
+  contents of the =#page-content= container in place, no full reload;
+- the document title follows the new page;
+- back/forward and scroll position are handled via the history API;
+- anything else (external links, files, =Ctrl/Cmd+click=, failed fetches)
+  falls back to a normal browser page load.
+
+The library lives in =src/spa.ts= (readable, framework-free TypeScript) and
+ships as =spa.js=. Each site's SPA boundary comes from a
+=<meta name="spa-root">= tag; put =data-spa="false"= on any link to opt it
+out. Meta tags of incoming pages are not synced yet — only the title is.
+
 * Build output
-=dist-ssr/= is self-contained — no client JavaScript. For the bundled
-=starter= site it contains:
+=dist-ssr/= is self-contained — the only client JavaScript is the small
+SPA layer from above (no React code ships). For the bundled =starter= site
+it contains:
 
 - =starter/index.html= (the generated index listing all documents)
 - =starter/about/index.html= and =starter/hello/index.html= (the documents)
+- =spa.js= (the SPA layer loaded by every page)
 - =entry-ssr.js= (the SSR bundle that produced them; not loaded by the page)
 - =favicon.svg=
 

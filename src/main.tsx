@@ -34,6 +34,6 @@ const devPage = () => {
   );
 };
 
-createRoot(document.getElementById('root')!).render(
+createRoot(document.getElementById('page-content')!).render(
   <StrictMode>{devPage()}</StrictMode>,
 );

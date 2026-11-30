@@ -17,6 +17,10 @@ const escapeHtml = (value) =>
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
 
+// The SPA boundary for a page: the site it belongs to, from the first path
+// segment (pages live at "<site>/.../index.html").
+const siteRoot = (page) => `/${page.path.split('/')[0]}`;
+
 const renderDoc = (page) =>
   `<!doctype html>
 <html lang="en">
@@ -25,13 +29,15 @@ const renderDoc = (page) =>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="${escapeHtml(page.description)}" />
+    <meta name="spa-root" content="${siteRoot(page)}" />
     <title>${escapeHtml(page.title)}</title>
+    <script type="module" src="/spa.js"></script>
     <style>
 ${css}
     </style>
   </head>
   <body>
-    <div id="root">
+    <div id="page-content">
 ${page.html}
     </div>
   </body>
