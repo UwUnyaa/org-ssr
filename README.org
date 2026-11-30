@@ -1,0 +1,67 @@
+# Title: org-ssg
+:PROPERTIES:
+:Description: A small static site starter built with Vite, React, and TypeScript.
+:END:
+
+* About
+org-ssg is a minimal static site starter: Vite + React + TypeScript, linted
+with ESLint and formatted with Prettier. The production build outputs plain
+static files to =dist/= that can be hosted anywhere.
+
+** An experiment in local AI coding
+This project is an experiment in using local AI models for agentic coding:
+the whole setup (toolchain, components, styles, and this README) was driven
+by an AI coding agent working with locally-run models, rather than cloud
+LLM APIs. The goal is to see how far a local-only agent workflow can take a
+project from an empty directory to a working, buildable site.
+
+* Stack
+| Component  | Choice                                             |
+|------------+----------------------------------------------------|
+| Build      | Vite 8                                             |
+| UI         | React 19 + TypeScript                              |
+| Linting    | ESLint 10 (flat config) + typescript-eslint        |
+| Formatting | Prettier                                           |
+
+* Getting started
+#+BEGIN_SRC sh
+npm install
+npm run dev   # start the dev server with HMR
+#+END_SRC
+
+* Scripts
+| Script                 | What it does                               |
+|------------------------+--------------------------------------------|
+| =npm run dev=          | Start the Vite dev server                  |
+| =npm run build=        | Type-check (=tsc -b=) and build to =dist/= |
+| =npm run preview=      | Serve the production build locally         |
+| =npm run lint=         | Run ESLint over the project                |
+| =npm run lint:fix=     | Run ESLint with =--fix=                    |
+| =npm run format=       | Format everything with Prettier            |
+| =npm run format:check= | Check formatting without writing files     |
+
+* Project layout
+#+BEGIN_SRC text
+org-ssg/
+├── index.html            # entry HTML
+├── public/favicon.svg    # copied as-is into dist/
+├── src/
+│   ├── main.tsx          # React entry point
+│   ├── App.tsx           # composes the page sections
+│   ├── App.css           # site layout styles
+│   ├── index.css         # global base styles + theme vars
+│   └── components/
+│       ├── Header.tsx    # brand + anchor nav
+│       ├── Hero.tsx      # heading, intro, CTA buttons
+│       ├── Features.tsx  # card grid of feature blocks
+│       └── Footer.tsx    # stack note
+└── dist/                 # static build output (generated)
+#+END_SRC
+
+* Build output
+=dist/= contains only what is needed to serve the site:
+
+- =index.html=
+- =assets/index-*.js=
+- =assets/index-*.css=
+- =favicon.svg=
