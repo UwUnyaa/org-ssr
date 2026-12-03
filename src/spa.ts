@@ -35,12 +35,15 @@ if (container !== null) {
     document.querySelector('meta[name="spa-root"]')?.getAttribute('content') ??
     '/';
 
-  /** True when the link points at a page of the current site. */
+  /**
+   * True when the link points at a page of the current site.
+   *
+   * Deliberately no origin check here: the only caller (onClick) has
+   * already refused cross-origin links, so every URL that reaches here is
+   * same-origin, and only the site-root boundary can still exclude it.
+   */
   const isSameSite = (href: string): boolean => {
     const url = new URL(href, location.href);
-    if (url.origin !== location.origin) {
-      return false;
-    }
     const root = siteRoot().replace(/\/+$/, '');
     return (
       root === '' ||
@@ -148,7 +151,9 @@ if (container !== null) {
       return;
     }
 
-    const url = new URL(link.getAttribute('href') ?? '', location.href);
+    // The a[href] selector above guarantees the anchor has an href, so
+    // link.href is a fully resolved absolute URL.
+    const url = new URL(link.href);
     if (url.origin !== location.origin) {
       return;
     }
