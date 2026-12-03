@@ -9,7 +9,9 @@ files to =dist-ssr/= that can be hosted anywhere.
 
 The site is multi-page: every =.org= file in =org/= becomes its own page (an
 *entry*), the index at /= lists them all newest first with their dates, and
-the same static header and footer wrap every page.
+the same static header and footer wrap every page. Named pages — org
+documents or React components from =pages/= — are routed separately, under
+=/pages/=; see the content model below.
 
 ** An experiment in local AI coding
 This project is an experiment in using local AI models for agentic coding:
@@ -47,6 +49,39 @@ is also what shows up in the generated index:
 #+BEGIN_SRC org
 # Title: About
 # Description: What the starter is and how it fits together.
+#+END_SRC
+
+** Pages
+Next to the entries, the =pages/= directory holds the site's *pages*: named,
+fixed pages routed separately from the entries, under =/pages/=. Pages are
+not dated and not part of the index at =/=: they are the site's permanent
+pages (an "About", a "Dashboard", ...), meant to be linked from navigation
+such as the header.
+
+Every file in =pages/= (including subdirectories) is a page, and a page can
+be written either way:
+
+- an org document (=.org=), compiled by orga like the entries; its title
+  and description are read from the same front matter (=# Title:=,
+  =# Description:=), or
+- a hand-written React component (=.tsx= or =.jsx=), rendered to static
+  HTML at build time just like org pages (no client-side React), which may
+  declare =title= and =description= as named string exports.
+
+When no title is declared, the file name is humanized (=my-page.tsx=
+becomes "My page"). Each page is emitted at =pages/<slug>/index.html=, and
+the whole list — each page's name and its site-root-relative link — is
+exposed on the site model as =site.pages=, ready to be rendered into
+navigation:
+
+#+BEGIN_SRC tsx
+<nav>
+  {site.pages.map((page) => (
+    <a key={page.href} href={page.href}>
+      {page.title}
+    </a>
+  ))}
+</nav>
 #+END_SRC
 
 ** Dates and ordering
@@ -101,6 +136,8 @@ org-ssg/
 │   ├── about.org          # an entry
 │   ├── hello-world.org    # an entry
 │   └── hello.org          # an entry
+├── pages/                 # the site's pages: one page per file, under /pages/
+│   └── colophon.org       # a page (an org document)
 ├── vite.dates.ts          # Vite plugin: entry dates from file write time
 ├── make-static.mjs        # writes the static pages from the SSR bundle
 ├── public/favicon.svg     # copied as-is into dist-ssr/
@@ -109,6 +146,7 @@ org-ssg/
 │   ├── entry-ssr.tsx      # SSR entry, renders the index + every entry
 │   ├── spa.ts             # minimal SPA layer, shipped as spa.js
 │   ├── site.ts            # discovers entries in org/, reads front matter
+│   ├── pages.ts           # discovers pages in pages/, exposes site.pages
 │   ├── virtual.d.ts       # ambient type for the dates virtual module
 │   ├── org-components.tsx # orga component map shared by dev and SSR
 │   ├── org.d.ts           # ambient type for *.org imports
@@ -143,6 +181,7 @@ entries it contains:
 
 - =index.html= (the index at =/=, listing all entries newest first)
 - one =<slug>/index.html= per entry (e.g. =hello-world/index.html=)
+- one =pages/<slug>/index.html= per page (e.g. =pages/colophon/index.html=)
 - =spa.js= (the SPA layer loaded by every page)
 - =entry-ssr.js= (the SSR bundle that produced them; not loaded by the page)
 - =favicon.svg=

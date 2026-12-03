@@ -1,0 +1,13 @@
+# Title: Colophon
+# Description: A page written in org-mode, routed under /pages/.
+
+* Colophon
+This page is an org document under =pages/= — the same kind of file as the
+entries under =org/= — but it is routed separately, at
+=/pages/colophon/=, and is not part of the dated entry index at =/=.
+
+* Pages versus entries
+Entries live in =org/=, are dated by the write time of their source
+document, and are listed newest first in the index at =/=. Pages live in
+=pages/=, can be org documents *or* hand-written React components, and are
+fixed, named pages of the site.

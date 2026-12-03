@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from 'react';
 import entryDates from 'virtual:org-ssg-entry-dates';
+import { pages, type SitePage } from './pages.ts';
 
 /**
  * An org-mode page as compiled by orga: a React component that accepts the
@@ -31,10 +32,18 @@ export interface Entry {
   Component: OrgPageComponent;
 }
 
-/** The site: the name shown in the header and footer, and its entries. */
+/**
+ * The site: the name shown in the header and footer, its entries (org
+ * documents, newest first), and its named pages (for navigation).
+ */
 export interface Site {
   name: string;
   entries: Entry[];
+  /**
+   * The site's named pages (pages/), each with its name (title) and link
+   * (href) — the list to render into navigation, e.g. the header.
+   */
+  pages: SitePage[];
 }
 
 /**
@@ -157,8 +166,9 @@ const discoverEntries = (): Entry[] => {
   return entries.sort(byDateDesc);
 };
 
-/** The site: its name and its entries, newest first. */
+/** The site: its name, its entries newest first, and its pages. */
 export const site: Site = {
   name: SITE_NAME,
   entries: discoverEntries(),
+  pages,
 };

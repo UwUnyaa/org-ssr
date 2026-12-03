@@ -60,4 +60,20 @@ for (const entry of site.entries) {
   });
 }
 
+// One page per named page (pages/): an org document or a React component,
+// routed separately from the entries, under /pages/.
+for (const page of site.pages) {
+  const Body = page.Component;
+  pages.push({
+    path: `pages/${page.slug}/index.html`,
+    title: `${SITE_NAME} — ${page.title}`,
+    description: page.description,
+    html: renderToString(
+      <Page site={site} indexHref={indexHrefFor(`pages/${page.slug}`)}>
+        <Body components={orgComponents} />
+      </Page>,
+    ),
+  });
+}
+
 export { pages };

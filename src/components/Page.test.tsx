@@ -5,6 +5,7 @@ import type { Site } from '../site.ts';
 const site: Site = {
   name: 'Test Site',
   entries: [],
+  pages: [],
 };
 
 describe('Page', () => {

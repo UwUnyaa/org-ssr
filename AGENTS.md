@@ -9,6 +9,11 @@ to an HTML string, and emits a plain static site that can be hosted anywhere.
 There is no server and no client-side React — the only JavaScript shipped is a
 small SPA layer.
 
+React here is a _templating_ language, not an app framework: components are
+rendered to static HTML on the server (at build time) and never execute in the
+browser. Do not add client-side interactivity (state, effects, event handlers)
+as a feature — any such code is stripped to dead HTML once the page is served.
+
 It is also an experiment in driving the whole toolchain and content with a
 local (non-cloud) AI coding agent.
 
@@ -17,6 +22,10 @@ Main components and how they relate:
 - **Content** — `org/`: every `.org` file is an _entry_ (its own page).
   `org/kitchen-sink.org` is a style/feature reference for what the pipeline
   renders.
+- **Pages** — `pages/`: named pages routed separately from the entries,
+  under `/pages/`. Each file is either an org document (compiled by orga) or
+  a React component. `src/pages.ts` discovers them and exposes them as
+  `site.pages` (name + link) for navigation (e.g. the header).
 - **Site model** — `src/site.ts`: discovers entries in `org/`, pulls
   `Title`/`Description` from the org front matter, dates them from the file
   write time (mtime), and sorts them newest first.
@@ -33,7 +42,8 @@ Main components and how they relate:
 - **Layout** — `src/components/`: `Header`, `Footer`, `Page`, `IndexPage`.
 
 Data flow: `.org` file → orga (React component) → `renderToString` → HTML string
-→ `make-static.mjs` (shell + CSS) → `dist-ssr/<slug>/index.html`.
+→ `make-static.mjs` (shell + CSS) → `dist-ssr/<slug>/index.html` (entries) or
+`dist-ssr/pages/<slug>/index.html` (pages; React components skip orga).
 
 ## Commands
 
@@ -97,8 +107,9 @@ site, so it catches changes that compile but break a page.
   compiled with `tsc -b`. Node runs the toolchain; `package.json` sets no
   `engines` pin, and the dev environment used Node v26.
 - **Build:** Vite 8 — dev server, client bundle, and SSR build.
-- **UI:** React 19 + React DOM 19. JSX uses the automatic runtime
-  (`"jsx": "react-jsx"`); there is no `import React`.
+- **UI:** React 19 + React DOM 19, used as a server-side templating engine
+  (rendered to static HTML at build time — no client-side React). JSX uses the
+  automatic runtime (`"jsx": "react-jsx"`); there is no `import React`.
 - **Content:** org-mode, compiled to React by orga (`@orgajs/rollup`).
 - **Linting:** ESLint 10 (flat config, `eslint.config.js`) with
   `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`,
@@ -126,9 +137,12 @@ site, so it catches changes that compile but break a page.
 ├── eslint.config.js       # ESLint flat config
 ├── .prettierrc.json       # Prettier options
 ├── org/                   # CONTENT: one .org file per entry (kitchen-sink.org = reference)
+├── pages/                 # PAGES: one page per file (.org or .tsx/.jsx), routed under /pages/
+│   └── colophon.org       # a page (org document)
 ├── public/favicon.svg     # copied as-is into dist-ssr/
 ├── src/
 │   ├── site.ts            # entry discovery, front-matter, dates, ordering
+│   ├── pages.ts           # page discovery (pages/), exposes site.pages
 │   ├── entry-ssr.tsx      # SSR entry: index + every entry as HTML
 │   ├── main.tsx           # dev entry (HMR, one page)
 │   ├── spa.ts             # the SPA layer, shipped as spa.js
@@ -150,6 +164,9 @@ site, so it catches changes that compile but break a page.
 Where changes go:
 
 - **Add/edit a page** → add or edit a `.org` file in `org/`. No code changes needed.
+- **Add/edit a named page** → add or edit a `.org`, `.tsx`, or `.jsx` file
+  under `pages/` (routed at `/pages/<slug>/`; name from org front matter or
+  a named `title` export). No code changes needed.
 - **Change how a page renders** (layout, header/footer, index) → `src/components/`
   and `src/entry-ssr.tsx`.
 - **Change entry discovery, dates, ordering, or the `Entry`/`Site` shape** →
@@ -209,7 +226,8 @@ export default Box;
   Testing Library.
 - **Two kinds of test:** DOM/component tests (`Page.test.tsx`,
   `org-components.test.tsx`) and behavior tests for the SPA (`spa.test.ts`,
-  `spa-no-container.test.ts`), plus pure-logic tests (`site.test.ts`).
+  `spa-no-container.test.ts`), plus pure-logic tests (`site.test.ts`,
+  `pages.test.tsx`).
 - **Running:**
   - Full suite: `npm test`.
   - Focused: `npx jest src/site.test.ts`, or add `-t "name"` to filter by test.
