@@ -1,0 +1,133 @@
+# Title: Kitchen sink
+# Description: A style-test entry covering the org features this SSG must render.
+#
+# How to use: build (npm run build) and open kitchen-sink/ — or inspect
+# dist-ssr/kitchen-sink/index.html — and check that every element renders and
+# is styled. Lines starting with "# " are source annotations only: they are
+# stripped from the output, and each one states the markup to expect.
+
+* Inline text
+# Expect: <strong>, <i>, <u>, <del>, <code>, <span class="math-inline">, <a>.
+# Note: only $$..$$, \(..\) and \[..\] count as math — a single $..$ is
+# plain text in this pipeline.
+This paragraph exercises every inline style the compiler can emit:
+*bold*, /italic/, _underline_, +strikethrough+, ~code~, =verbatim= (both
+render as <code> in this pipeline), and inline math like $$E = mc^2$$.
+It also mixes an external link ([[https://orgmode.org][Org mode]]), a jump
+to [[*Headings][the Headings section]], and a footnote[fn:1].
+
+[fn:1] Footnote definitions start a line with a bracketed label; the
+reference in the text renders as a superscript link back here.
+
+* Headings
+# Expect: <h1>–<h6>; headline metadata (TODO, [#A], :tags:) must not render.
+This is the level-1 heading. The sections below cover every remaining level,
+each one a different element to style.
+
+** Level two :style-test:
+Tags stay metadata — verify nothing of them leaks into the rendered text.
+
+*** Level three
+
+**** Level four
+
+***** Level five
+
+****** Level six
+
+* Tasks and planning
+# Expect: keyword, priority and timestamp are parsed but dropped in output.
+** TODO [#A] Ship the stylesheet :kitchen-sink:
+SCHEDULED: <2026-06-01 Mon 09:30>
+
+* Lists
+# Expect: <ul>/<ol> with nesting, a <dl> (all items tagged with ::), and
+# <li> items containing disabled <input type="checkbox">.
+- Unordered item one
+  - A nested item
+    - And a deeper one
+- Unordered item two with *inline* styles
+
+1. Ordered item one
+   1. A nested ordered item
+2. Ordered item two
+
+- Apple :: a fruit, usually red or green
+- Kernel :: the part of an OS that runs in privileged mode
+- SSG :: a static site generator, like this one
+
+- [ ] Unchecked task
+- [X] Checked task
+- [ ] Another task containing =inline code=
+
+* Table
+# Expect: <table> with <thead>, <tbody>, <tr>, <td>.
+# Known gap: +CAPTION: is not attached to the table node, so no <caption>.
+#+CAPTION: The site's stack (expected to be dropped)
+| Component | Choice              |
+|-----------+---------------------|
+| Content   | org-mode            |
+| Build     | Vite                |
+| UI        | React + TypeScript  |
+
+* Code and text blocks
+# Expect: <pre><code class="language-js">, <pre><code class="language-undefined">,
+# <blockquote>, <center>, and <pre class="example">.
+#+BEGIN_SRC js
+const greet = (name) => `Hello, ${name}!`;
+console.log(greet('org'));
+#+END_SRC
+
+#+BEGIN_SRC
+a source block without a language
+#+END_SRC
+
+#+BEGIN_QUOTE
+Simplicity is the ultimate sophistication.
+— attributed to everyone at some point
+#+END_QUOTE
+
+#+BEGIN_CENTER
+This paragraph should render centered.
+#+END_CENTER
+
+#+BEGIN_EXAMPLE
+example blocks are verbatim: *no markup*, =none=, $nothing$ here.
+#+END_EXAMPLE
+
+* Math
+# Expect: <span class="math-inline"> inline, <div class="math-display"> block
+# (raw LaTeX, unrendered — the site does not process math).
+Inline math sits in the text: $$a^2 + b^2 = c^2$$. Display math gets its
+own block:
+
+\begin{equation}
+x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+\end{equation}
+
+* Raw HTML
+# Expect: both forms pass through unchanged (raw HTML support).
+#+HTML: <mark>Highlighted with raw HTML.</mark>
+
+#+BEGIN_EXPORT html
+<p class="from-export">This paragraph comes from an export block.</p>
+#+END_EXPORT
+
+* Media
+# Expect: <figure> with <img> and <figcaption> for image links.
+[[/favicon.svg][The site favicon, linked as an image]]
+
+* Attributes
+# Known gap: this pipeline drops +ATTR_HTML+, so the class below is
+# expected to be missing from the output.
+#+ATTR_HTML: class="kitchen-note"
+This paragraph asks for a custom class; without attribute support it
+renders as a plain <p>.
+
+* Horizontal rule
+# Expect: <hr> (five or more dashes at the start of the line).
+Above this line is a paragraph.
+
+-----
+
+And below it is another paragraph.

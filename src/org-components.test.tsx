@@ -8,4 +8,10 @@ describe('org component map', () => {
     expect(heading).toHaveClass('org-h1');
     expect(heading).toHaveTextContent('Hello');
   });
+
+  it('passes the heading id through, so orga anchors resolve', () => {
+    render(<components.h1 id="inline-text">Inline text</components.h1>);
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading).toHaveAttribute('id', 'inline-text');
+  });
 });
