@@ -60,20 +60,41 @@ working copy: a fresh checkout gets the checkout time, not the original
 write time.
 
 * Scripts
-| Script                 | What it does                               |
-|------------------------+--------------------------------------------|
-| =npm run dev=          | Start the Vite dev server                  |
-| =npm run build=        | Type-check, SSR render, emit =dist-ssr/=   |
-| =npm run preview=      | Serve the production build locally         |
-| =npm run lint=         | Run ESLint over the project                |
-| =npm run lint:fix=     | Run ESLint with =--fix=                    |
-| =npm run format=       | Format everything with Prettier            |
-| =npm run format:check= | Check formatting without writing files     |
+| Script                  | What it does                             |
+|-------------------------+------------------------------------------|
+| =npm run dev=           | Start the Vite dev server                |
+| =npm run build=         | Type-check, SSR render, emit =dist-ssr/= |
+| =npm run preview=       | Serve the production build locally       |
+| =npm run lint=          | Run ESLint over the project              |
+| =npm run lint:fix=      | Run ESLint with =--fix=                  |
+| =npm run format=        | Format everything with Prettier          |
+| =npm run format:check=  | Check formatting without writing files   |
+| =npm run test=          | Run the Jest test suite once             |
+| =npm run test:watch=    | Run the test suite in watch mode         |
+| =npm run test:coverage= | Run tests and report code coverage       |
+
+* Testing
+Unit tests live next to the code they cover, as =*.test.ts= and
+=*.test.tsx= files under =src/=, and run under Jest with a jsdom
+environment and Testing Library; =src/jest-dom.d.ts= gives =tsc= the
+types for the custom matchers.
+=npm run test:coverage= prints a text table and writes the full report
+to =coverage/= (open =coverage/lcov-report/index.html= in a browser).
+
+Jest runs in Node's CJS mode, so =jest.config.js= bridges two
+Vite-specific features:
+- =import.meta.glob(...)= calls are rewritten to the
+  =__importMetaGlob__= global (=test/import-meta-glob.cjs=). It
+  returns an empty module map by default; a test can override the
+  global before importing a module to control what a glob "finds".
+- =virtual:*= modules (=test/mocks/entry-dates.cjs=) and =*.org=
+  files (=test/mocks/org-page.cjs=) are mapped to plain stubs.
 
 * Project layout
 #+BEGIN_SRC text
 org-ssg/
 ├── index.html             # dev entry HTML
+├── jest.config.js         # Jest: transform, stubs, coverage config
 ├── org/                   # the site's content: one .org file per entry
 │   ├── .gitkeep           # keeps the directory in git when it is empty
 │   ├── a-second-entry.org # an entry (becomes its own page)
@@ -92,7 +113,9 @@ org-ssg/
 │   ├── org-components.tsx # orga component map shared by dev and SSR
 │   ├── org.d.ts           # ambient type for *.org imports
 │   ├── components/        # Header, Footer, Page and IndexPage
-│   └── index.css          # base styles, theme vars, layout + index styles
+│   ├── index.css          # base styles, theme vars, layout + index styles
+│   └── *.test.{ts,tsx}    # unit tests (Jest + Testing Library)
+├── test/                  # Jest setup: stubs, mocks, import.meta bridge
 └── dist-ssr/              # static build output (generated)
 #+END_SRC
 
