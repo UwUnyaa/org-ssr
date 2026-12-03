@@ -77,12 +77,16 @@ npx jest src/site.test.ts                 # a single test file
 npx jest src/spa.test.ts -t "fallback"    # tests whose name matches "fallback"
 ```
 
-**Validate a focused change** before considering it done — the four checks that
-must all pass:
+**Validate a focused change** before considering it done — the steps that must
+all run:
 
 ```sh
-npm run format:check && npm run lint && npx jest <path/to/your.test.ts> && npm run build
+npm run format && npm run lint && npx jest <path/to/your.test.ts> && npm run build
 ```
+
+Use `npm run format` (Prettier `--write`) rather than `format:check`: it both
+validates and fixes style in a single pass, so a separate formatting check is
+redundant.
 
 `npm run build` is the strongest gate: it type-checks and actually renders the
 site, so it catches changes that compile but break a page.
@@ -223,9 +227,9 @@ export default Box;
   const { site } = await import('./site.ts');
   ```
 
-- **Checks that must pass before work is complete:** `npm run format:check`,
-  `npm run lint`, `npm test` (all suites green), and `npm run build`. All four
-  passing is the definition of "done."
+- **Before work is complete, run:** `npm run format`, `npm run lint`,
+  `npm test` (all suites green), and `npm run build`. All passing is the
+  definition of "done."
 - **When behavior changes, update the colocated test.** If you add a feature or
   change output, extend the matching `*.test.ts(x)` rather than relying on the
   build alone.
@@ -254,7 +258,7 @@ tests`, `Resolve audit issues`. Match that tone.
 
 **Always**
 
-- Run `npm run format:check`, `npm run lint`, `npm test`, and `npm run build`
+- Run `npm run format`, `npm run lint`, `npm test`, and `npm run build`
   before considering a change complete.
 - Keep tests colocated with the code they cover, and update them when behavior
   changes.
