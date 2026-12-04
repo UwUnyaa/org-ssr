@@ -8,10 +8,10 @@ export default defineConfig(({ isSsrBuild }) => ({
   plugins: [react(), orga(), entryDates()],
   build: {
     outDir: 'dist-ssr',
-    // TODO(temporary): emptyOutDir forces a from-scratch rebuild of the whole
-    // output on every run (see the matching note in make-static.mjs). Replace
-    // with an incremental/cached build once change detection is in place.
-    emptyOutDir: true,
+    // The emit stage (make-static.mjs) is incremental: it prunes stale pages
+    // and bundles itself (see fingerprint.cjs), so the build must not wipe the
+    // output directory. A from-scratch build is `npm run clean` then `build`.
+    emptyOutDir: false,
     rollupOptions: {
       // The client build bundles the one script the generated pages load.
       // (The Node-side entry-ssr bundle is built separately with

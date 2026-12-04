@@ -26,6 +26,12 @@ export interface SitePage {
   description: string;
   /** Output href relative to the site root, e.g. "pages/about/index.html". */
   href: string;
+  /**
+   * Whether this page is an inert org document ("org") or a hand-written
+   * React component ("react"). React pages can render the entry listing, so
+   * they are invalidated when the entry set changes; org pages cannot.
+   */
+  kind: 'org' | 'react';
   /** The React component that renders this page. */
   Component: PageComponent;
 }
@@ -136,6 +142,7 @@ const discoverPages = (): SitePage[] => {
       slug,
       title,
       description,
+      kind: key.endsWith('.org') ? 'org' : 'react',
       href: `pages/${slug}/index.html`,
       Component: pageComponents[key],
     });

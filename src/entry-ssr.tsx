@@ -16,6 +16,13 @@ export interface GeneratedPage {
   title: string;
   /** Content of the <meta name="description"> element (may be empty). */
   description: string;
+  /**
+   * Which fingerprints this page carries (see fingerprint.cjs): the index, an
+   * entry, or a named page. Drives the org-ssg-* meta tags in its head.
+   */
+  kind: 'index' | 'entry' | 'page';
+  /** For a named page: inert org document or listing-capable React page. */
+  pageKind?: 'org' | 'react';
 }
 
 /** Depth of an entry page below the site root, from its slug. */
@@ -34,6 +41,7 @@ pages.push({
   path: 'index.html',
   title: SITE_NAME,
   description: `${SITE_NAME} — all entries, newest first.`,
+  kind: 'index',
   html: renderToString(
     <Page site={site} indexHref="index.html">
       <IndexPage site={site} />
@@ -48,6 +56,7 @@ for (const entry of site.entries) {
     path: `${entry.slug}/index.html`,
     title: `${SITE_NAME} — ${entry.title}`,
     description: entry.description,
+    kind: 'entry',
     html: renderToString(
       <Page
         site={site}
@@ -68,6 +77,8 @@ for (const page of site.pages) {
     path: `pages/${page.slug}/index.html`,
     title: `${SITE_NAME} — ${page.title}`,
     description: page.description,
+    kind: 'page',
+    pageKind: page.kind,
     html: renderToString(
       <Page site={site} indexHref={indexHrefFor(`pages/${page.slug}`)}>
         <Body components={orgComponents} />
@@ -76,4 +87,7 @@ for (const page of site.pages) {
   });
 }
 
-export { pages };
+// `site` is the canonical record set (entries + named pages) the emit stage
+// needs to compute the entries and content fingerprints; `pages` is the
+// rendered HTML. Both are produced here, on the Node side.
+export { pages, site };

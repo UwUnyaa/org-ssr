@@ -99,6 +99,7 @@ write time.
 |-------------------------+------------------------------------------|
 | =npm run dev=           | Start the Vite dev server                |
 | =npm run build=         | Type-check, SSR render, emit =dist-ssr/= |
+| =npm run clean=         | Remove =dist-ssr/= (a from-scratch build) |
 | =npm run preview=       | Serve the production build locally       |
 | =npm run lint=          | Run ESLint over the project              |
 | =npm run lint:fix=      | Run ESLint with =--fix=                  |
@@ -192,6 +193,30 @@ ships as =spa.<hash>.js=. The site is a single SPA boundary spanning the
 whole origin; put =data-spa="false"= on any link to opt it out. Meta tags of
 incoming pages are not synced yet — only the title is.
 
+** The other fingerprints
+The release tag is the SPA key, but it is one of four. Every page is stamped
+with the fingerprints that cover it, and the emit stage (below) reads them
+back to rebuild only what changed. All four are the first 16 hex of a
+SHA-256 over a canonical serialization, so they are deterministic — the same
+inputs give the same fingerprint on any machine, in any order:
+
+- =org-ssg-render= — the build itself: everything under =src/= (except the
+  dev-only =main.tsx=, the tests, and the ambient type declarations) plus the
+  build glue (=make-static.mjs=, =vite.config.ts=, =vite.dates.ts=,
+  =package.json=). On every page; a component or style edit rewrites them.
+- =org-ssg-entries= — the identity of the entry set (the slug, title,
+  description, and href of every entry). On the index and on React named
+  pages (an org page is inert and never renders the listing); an add, remove,
+  or retitle rewrites them, a body edit does not.
+- =org-ssg-content= — one entry's own record (slug, title, description, date,
+  and its org source). On entry pages only; a body edit rewrites just that
+  entry, a retitle or a touch rewrites it, and it never rewrites the index.
+
+So: the index carries release, render, and entries; an entry carries release,
+render, and content; a named page carries release and render — plus entries if
+it is a React component. The math lives in =fingerprint.cjs= (pure,
+input-only, unit-tested) and the emit stage in =make-static.mjs= calls it.
+
 * Build output
 =dist-ssr/= is self-contained — the only client JavaScript is the small
 SPA layer from above (no React code ships). With the bundled example
@@ -205,9 +230,25 @@ entries it contains:
 - =entry-ssr.js= (the SSR bundle that produced them; not loaded by the page)
 - =favicon.svg=
 
-Every page also carries the =org-ssg-build= release tag in its head (see the
-Navigation section above).
+Every page also carries its fingerprints in its head as =org-ssg-*= meta tags
+— the release tag (=org-ssg-build=) on all of them, =org-ssg-render= on all of
+them, and then the page-specific tag: =org-ssg-entries= on the index and
+React named pages, =org-ssg-content= on entry pages (see Navigation).
 
-*NOTE*: the build currently regenerates *everything* on every run — there is
-no incremental / change-detection caching yet. This is a deliberate temporary
-measure; see the =TODO= notes in =make-static.mjs= and =vite.config.ts=.
+** Incremental rebuild
+The emit stage is incremental. On each run it reads the fingerprints back from
+the page already at each path and compares them to the current build:
+
+- a page whose tags already match is *fresh* — it is left untouched (no
+  render, no write);
+- a page that is missing or *stale* (any expected tag absent or moved) is
+  regenerated — re-stamped and re-written;
+- any file left in =dist-ssr/= that is no longer a current page or a kept
+  build artifact — a stale entry's directory, an old =spa.<hash>.js= bundle —
+  is pruned, along with any directory the prune empties.
+
+So an entry body edit rewrites just that entry, a retitle rewrites it and the
+index, a change under =pages/= or to the script/styles rewrites every page,
+and deleting an entry prunes its page and its directory. Because the build no
+longer empties =dist-ssr/= first (=emptyOutDir= is off), a from-scratch build
+is =npm run clean= and then =npm run build=.

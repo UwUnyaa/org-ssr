@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && vite build --ssr src/entry-ssr.tsx --emptyOutDir=false && node make-static.mjs",
+    "build": "tsc -b && vite build && vite build --ssr src/entry-ssr.tsx && node make-static.mjs",
+    "clean": "rm -rf dist-ssr",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
