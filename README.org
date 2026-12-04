@@ -159,8 +159,8 @@ org-ssg/
 
 * Navigation
 The generated pages are a proper multi-page site (everything works with
-JavaScript disabled), but they also load one small client script, =spa.js=
-(≈2 KB minified), which turns them into an SPA:
+JavaScript disabled), but they also load one small client script,
+=spa.<hash>.js= (≈2 KB minified), which turns them into an SPA:
 
 - clicking a link inside the same site fetches the page and swaps the
   contents of the =#page-content= container in place, no full reload;
@@ -169,9 +169,27 @@ JavaScript disabled), but they also load one small client script, =spa.js=
 - anything else (external links, files, =Ctrl/Cmd+click=, failed fetches)
   falls back to a normal browser page load.
 
+** Releases and the forced full load
+The shell stamps every page with a release tag —
+=<meta name="org-ssg-build" content="…">= — the first 16 hex characters of
+a SHA-256 over everything the browser holds across navigations: the script,
+the inlined styles, the shell, the named pages under =pages/=, and the
+toolchain. The SPA compares the tag on the page it fetches to the tag in the
+document it is running, on every navigation (both =visit= and =restore=):
+
+- the tags match (or both are absent, on an old build) → it swaps, as above;
+- the tags differ → a *full page load*, so the new script/styles/shell run.
+
+This is the only thing that ever forces a reload. An entry edit (under
+=org/=) or a component edit (the rest of =src/=) does *not* change the tag,
+so those keep swapping in place; a change to the script, the styles, the
+shell, or anything under =pages/= is a new release and reboots the browser on
+its next navigation. The bundle name is content-hashed (=spa.<hash>.js=), so
+a changed script is a new URL and never collides in browser or CDN caches.
+
 The library lives in =src/spa.ts= (readable, framework-free TypeScript) and
-ships as =spa.js=. The site is a single SPA boundary spanning the whole
-origin; put =data-spa="false"= on any link to opt it out. Meta tags of
+ships as =spa.<hash>.js=. The site is a single SPA boundary spanning the
+whole origin; put =data-spa="false"= on any link to opt it out. Meta tags of
 incoming pages are not synced yet — only the title is.
 
 * Build output
@@ -182,9 +200,13 @@ entries it contains:
 - =index.html= (the index at =/=, listing all entries newest first)
 - one =<slug>/index.html= per entry (e.g. =hello-world/index.html=)
 - one =pages/<slug>/index.html= per page (e.g. =pages/colophon/index.html=)
-- =spa.js= (the SPA layer loaded by every page)
+- =spa.<hash>.js= (the SPA layer; the hash is a content hash, so a changed
+  script is a new URL)
 - =entry-ssr.js= (the SSR bundle that produced them; not loaded by the page)
 - =favicon.svg=
+
+Every page also carries the =org-ssg-build= release tag in its head (see the
+Navigation section above).
 
 *NOTE*: the build currently regenerates *everything* on every run — there is
 no incremental / change-detection caching yet. This is a deliberate temporary

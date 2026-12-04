@@ -62,8 +62,24 @@ if (container !== null) {
     container.replaceChildren(...Array.from(next.children));
   };
 
-  /** Fetch a page and render it. Throws when it is not a usable page. */
-  const load = async (url: string): Promise<void> => {
+  /** The build tag of a document: the org-ssg-build meta, or null. */
+  const buildTag = (doc: Document): string | null =>
+    doc.querySelector('meta[name="org-ssg-build"]')?.getAttribute('content') ??
+    null;
+
+  /**
+   * True when the fetched document is from the same release as the one
+   * running. The tag in the current document is the authoritative statement
+   * of which release is running. "No tag" (null) is a value, so untagged
+   * legacy pages keep swapping with each other, and a single tagged page
+   * against an untagged one forces a full load (bootstrapping an old browser
+   * into the new release).
+   */
+  const sameRelease = (next: Document): boolean =>
+    buildTag(next) === buildTag(document);
+
+  /** Fetch a page and parse it. Throws when it is not a usable page. */
+  const load = async (url: string): Promise<Document> => {
     const response = await fetch(url, {
       headers: { Accept: 'text/html' },
     });
@@ -75,7 +91,7 @@ if (container !== null) {
       throw new Error('not an HTML page');
     }
     const html = await response.text();
-    render(new DOMParser().parseFromString(html, 'text/html'));
+    return new DOMParser().parseFromString(html, 'text/html');
   };
 
   /** A full browser page load, when the SPA swap is not possible. */
@@ -92,12 +108,13 @@ if (container !== null) {
     try {
       const state = history.state as { scroll?: number } | null;
       history.replaceState({ ...state, scroll: window.scrollY }, '');
-      try {
-        await load(url);
-      } catch {
+      const next = await load(url);
+      if (!sameRelease(next)) {
+        // A new release is out: a full load, so the new script/styles run.
         fallback(url);
         return;
       }
+      render(next);
       history.pushState({ scroll: 0 }, '', url);
       const hash = new URL(url, location.href).hash;
       if (hash.length > 1) {
@@ -105,6 +122,10 @@ if (container !== null) {
       } else {
         window.scrollTo(0, 0);
       }
+    } catch {
+      // A fetch failure or a page with no #page-content: let the browser
+      // load the page for real.
+      fallback(url);
     } finally {
       busy = false;
     }
@@ -118,12 +139,17 @@ if (container !== null) {
     busy = true;
     try {
       const state = history.state as { scroll?: number } | null;
-      try {
-        await load(location.href);
-      } catch {
+      const next = await load(location.href);
+      if (!sameRelease(next)) {
+        // A new release is out: a full load, so the new script/styles run.
+        fallback(location.href);
         return;
       }
+      render(next);
       window.scrollTo(0, state?.scroll ?? 0);
+    } catch {
+      // A failed restore (fetch error or no #page-content): stay put, as a
+      // failed back/forward is not a reason to force a page load.
     } finally {
       busy = false;
     }

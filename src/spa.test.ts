@@ -14,15 +14,35 @@ import { waitFor } from '@testing-library/dom';
  * console, which jest forwards to console.error.
  */
 
-/** A page as the SPA loads one: a document with a #page-content container. */
+/**
+ * A page as the SPA loads one: a document with a #page-content container.
+ * When `buildTag` is given, the page carries the org-ssg-build meta (the
+ * release tag the SPA compares against the running page).
+ */
 const pageHtml = (
   title: string,
   content: string,
   withContainer = true,
+  buildTag: string | null = null,
 ): string =>
-  `<!doctype html><html><head><title>${title}</title></head><body>` +
+  `<!doctype html><html><head>` +
+  (buildTag !== null
+    ? `<meta name="org-ssg-build" content="${buildTag}">`
+    : '') +
+  `<title>${title}</title></head><body>` +
   (withContainer ? `<div id="page-content">${content}</div>` : content) +
   `</body></html>`;
+
+/** Set (or clear, with null) the release tag on the running document. */
+const setBuildTag = (tag: string | null): void => {
+  document.head.querySelector('meta[name="org-ssg-build"]')?.remove();
+  if (tag !== null) {
+    const meta = document.createElement('meta');
+    meta.setAttribute('name', 'org-ssg-build');
+    meta.setAttribute('content', tag);
+    document.head.appendChild(meta);
+  }
+};
 
 /** Fetch response variations, to exercise the SPA's failure paths. */
 type ResponseOptions = { status?: number; contentType?: string | null };
@@ -131,6 +151,7 @@ beforeEach(() => {
   if (spaRoot !== null) {
     spaRoot.remove();
   }
+  setBuildTag(null);
 
   fetchMock = jest.fn();
   (globalThis as { fetch?: unknown }).fetch = fetchMock;
@@ -434,5 +455,132 @@ describe('back and forward (popstate)', () => {
 
     release(response(pageHtml('Page two', '<p>Page two</p>')));
     await waitFor(() => expect(scrollToMock).toHaveBeenCalledWith(0, 10));
+  });
+});
+
+describe('release boundary (org-ssg-build tag)', () => {
+  /**
+   * A release mismatch means the running script/styles/shell are stale: the
+   * SPA must do a full page load (a fallback), not a swap — so no history
+   * entry, no scroll, and the DOM left untouched.
+   */
+  const assertFullLoad = (): void => {
+    expect(pushStateSpy).not.toHaveBeenCalled();
+    expect(scrollToMock).not.toHaveBeenCalled();
+    expect(scrollIntoViewMock).not.toHaveBeenCalled();
+    expect(document.title).toBe('Home');
+    expect(container).toHaveTextContent('Home');
+  };
+
+  /** A same-release navigation swaps the page in, as today. */
+  const assertSwap = (title: string, body: string): void => {
+    expect(document.title).toBe(title);
+    expect(container).toHaveTextContent(body);
+    expect(fallbackCalls(consoleErrorSpy)).toBe(0);
+  };
+
+  describe('click navigation (visit)', () => {
+    it('full-loads when the target is from a different release', async () => {
+      setBuildTag('release-a');
+      fetchMock.mockResolvedValue(
+        response(pageHtml('Page two', '<p>Page two</p>', true, 'release-b')),
+      );
+      const event = click(link('/page-two/'));
+      await waitFor(() => expect(fallbackCalls(consoleErrorSpy)).toBe(1));
+
+      expect(event.defaultPrevented).toBe(true);
+      assertFullLoad();
+    });
+
+    it('swaps when the target is from the same release', async () => {
+      setBuildTag('release-a');
+      fetchMock.mockResolvedValue(
+        response(pageHtml('Page two', '<p>Page two</p>', true, 'release-a')),
+      );
+      click(link('/page-two/'));
+      await waitFor(() => expect(scrollToMock).toHaveBeenCalledWith(0, 0));
+
+      assertSwap('Page two', 'Page two');
+      expect(pushStateSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('swaps when neither page carries a tag (legacy)', async () => {
+      fetchMock.mockResolvedValue(response(pageHtml('Page two', '<p>Two</p>')));
+      click(link('/page-two/'));
+      await waitFor(() => expect(scrollToMock).toHaveBeenCalledWith(0, 0));
+
+      assertSwap('Page two', 'Two');
+    });
+
+    it('full-loads when only the target carries a tag', async () => {
+      fetchMock.mockResolvedValue(
+        response(pageHtml('Page two', '<p>Page two</p>', true, 'release-a')),
+      );
+      click(link('/page-two/'));
+      await waitFor(() => expect(fallbackCalls(consoleErrorSpy)).toBe(1));
+
+      assertFullLoad();
+    });
+
+    it('full-loads when only the current page carries a tag', async () => {
+      setBuildTag('release-a');
+      fetchMock.mockResolvedValue(response(pageHtml('Page two', '<p>Two</p>')));
+      click(link('/page-two/'));
+      await waitFor(() => expect(fallbackCalls(consoleErrorSpy)).toBe(1));
+
+      assertFullLoad();
+    });
+  });
+
+  describe('back/forward (restore)', () => {
+    it('does not swap a page from a different release (full-loads instead)', async () => {
+      setBuildTag('release-a');
+      // A valid page, but from a different release: the release rule must keep
+      // the SPA from swapping it in. (The full load is a same-URL reload, not
+      // separately detectable in jsdom — the observable contract is no swap.)
+      fetchMock.mockResolvedValue(
+        response(pageHtml('Page two', '<p>Page two</p>', true, 'release-b')),
+      );
+      window.history.replaceState({ scroll: 250 }, '', '/page-two/');
+      window.dispatchEvent(new Event('popstate'));
+      await flush();
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      assertFullLoad();
+    });
+
+    it('re-renders when the page is from the same release', async () => {
+      setBuildTag('release-a');
+      fetchMock.mockResolvedValue(
+        response(pageHtml('Page two', '<p>Page two</p>', true, 'release-a')),
+      );
+      window.history.replaceState({ scroll: 250 }, '', '/page-two/');
+      window.dispatchEvent(new Event('popstate'));
+      await waitFor(() => expect(scrollToMock).toHaveBeenCalledWith(0, 250));
+
+      assertSwap('Page two', 'Page two');
+    });
+
+    it('re-renders when neither page carries a tag (legacy)', async () => {
+      fetchMock.mockResolvedValue(response(pageHtml('Page two', '<p>Two</p>')));
+      window.history.replaceState({ scroll: 250 }, '', '/page-two/');
+      window.dispatchEvent(new Event('popstate'));
+      await waitFor(() => expect(scrollToMock).toHaveBeenCalledWith(0, 250));
+
+      assertSwap('Page two', 'Two');
+    });
+
+    it('does not swap a page tagged differently from the running one', async () => {
+      setBuildTag('release-a');
+      // The current page is tagged, the fetched one is not (one-tagged case):
+      // the release rule keeps the SPA from swapping it in.
+      fetchMock.mockResolvedValue(response(pageHtml('Page two', '<p>Two</p>')));
+      window.history.replaceState({ scroll: 250 }, '', '/page-two/');
+      window.dispatchEvent(new Event('popstate'));
+      await flush();
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      assertFullLoad();
+    });
   });
 });
