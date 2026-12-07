@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import hljs from 'highlight.js';
 
 /**
  * Render-time component map shared by the dev entry (main.tsx) and the SSR
@@ -12,4 +13,41 @@ export const components = {
       {children}
     </h1>
   ),
+  // orga renders a source block as <pre><code class="language-<lang>"> with the
+  // raw code in children. Highlight it at render time — server side only, since
+  // this component never reaches the client bundle (which ships spa.ts) — and
+  // emit static hljs markup. Inline code (~code~ / =verbatim=) has no className
+  // and is left untouched. A block whose language highlight.js doesn't know is
+  // still styled as a block (the hljs class), just without token colors.
+  code: ({
+    children,
+    className,
+  }: {
+    children?: ReactNode;
+    className?: string;
+  }) => {
+    // Inline code: no "language-*" class. Render as-is.
+    if (typeof className !== 'string' || !className.startsWith('language-')) {
+      return <code className={className}>{children}</code>;
+    }
+    const language = className.slice('language-'.length);
+    // Source block. highlight.js needs a string of code and a known language.
+    const known =
+      language !== 'undefined' &&
+      hljs.getLanguage(language) !== undefined &&
+      typeof children === 'string';
+    if (known) {
+      const html = hljs.highlight(children, {
+        language,
+        ignoreIllegals: true,
+      }).value;
+      return (
+        <code
+          className={`hljs language-${language}`}
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+      );
+    }
+    return <code className={`hljs ${className}`}>{children}</code>;
+  },
 };
