@@ -456,6 +456,52 @@ describe('back and forward (popstate)', () => {
     release(response(pageHtml('Page two', '<p>Page two</p>')));
     await waitFor(() => expect(scrollToMock).toHaveBeenCalledWith(0, 10));
   });
+
+  it('leaves fragment traversals (in-page anchor clicks) to the browser', async () => {
+    // The SPA is on /page-two/ (as after a visit). The user clicks an
+    // in-page anchor: the browser makes a same-document navigation — a
+    // browser-made history entry (null state) with a fragment — and, per
+    // the spec, fires popstate. The SPA must not re-fetch, re-render, or
+    // touch the scroll the browser has already set.
+    fetchMock.mockResolvedValue(
+      response(
+        pageHtml('Page two', '<p>Page two</p><h2 id="notes">Notes</h2>'),
+      ),
+    );
+    click(link('/page-two/'));
+    await waitFor(() => expect(pushStateSpy).toHaveBeenCalled());
+    const fetches = fetchMock.mock.calls.length;
+    const scrolls = scrollToMock.mock.calls.length;
+
+    window.history.pushState(null, '', '/page-two/#notes');
+    window.dispatchEvent(new Event('popstate'));
+    await flush();
+
+    expect(fetchMock.mock.calls.length).toBe(fetches);
+    expect(scrollToMock.mock.calls.length).toBe(scrolls);
+    expect(document.title).toBe('Page two');
+  });
+
+  it('still re-renders and restores when the traversal changes the page', async () => {
+    fetchMock.mockResolvedValue(
+      response(
+        pageHtml('Page two', '<p>Page two</p><h2 id="notes">Notes</h2>'),
+      ),
+    );
+    click(link('/page-two/'));
+    await waitFor(() => expect(pushStateSpy).toHaveBeenCalled());
+
+    // A fragment traversal on the same page is left alone...
+    window.history.pushState(null, '', '/page-two/#notes');
+    window.dispatchEvent(new Event('popstate'));
+    await flush();
+
+    // ...but a traversal to a different page still re-renders and restores
+    // the saved scroll.
+    window.history.replaceState({ scroll: 40 }, '', '/');
+    window.dispatchEvent(new Event('popstate'));
+    await waitFor(() => expect(scrollToMock).toHaveBeenCalledWith(0, 40));
+  });
 });
 
 describe('release boundary (org-ssg-build tag)', () => {

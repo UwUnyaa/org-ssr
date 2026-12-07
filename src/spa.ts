@@ -5,7 +5,9 @@
  * `#page-content` container is swapped into the current page, with the
  * document title updated to match. Browser history is kept in sync
  * (pushState on navigation, re-fetch on back/forward) and scroll positions
- * are saved and restored per history entry.
+ * are saved and restored per history entry. In-page (fragment) links are
+ * left entirely to the browser — as is the popstate event the spec says
+ * browsers must fire when such a link is clicked.
  *
  * Everything else — external links, links to files, modifier-key clicks,
  * failed fetches — falls back to a plain browser page load, so the site
@@ -21,6 +23,24 @@ const container = document.getElementById('page-content');
 
 if (container !== null) {
   let busy = false;
+
+  /**
+   * The URL of the page the SPA currently has in the container. The
+   * popstate listener uses it to tell a fragment-only traversal (same page:
+   * the browser has already scrolled to the target) from a cross-page one
+   * (which must re-render).
+   */
+  let pageUrl = location.href;
+
+  /** True when two URLs are the same page (only the fragment may differ). */
+  const samePage = (left: string, right: string): boolean => {
+    const leftURL = new URL(left, location.href);
+    const rightURL = new URL(right, location.href);
+    return (
+      leftURL.pathname === rightURL.pathname &&
+      leftURL.search === rightURL.search
+    );
+  };
 
   /** A plain left click with no modifier keys. */
   const isSignificant = (event: MouseEvent): boolean =>
@@ -116,6 +136,7 @@ if (container !== null) {
       }
       render(next);
       history.pushState({ scroll: 0 }, '', url);
+      pageUrl = url;
       const hash = new URL(url, location.href).hash;
       if (hash.length > 1) {
         document.getElementById(hash.slice(1))?.scrollIntoView();
@@ -146,6 +167,7 @@ if (container !== null) {
         return;
       }
       render(next);
+      pageUrl = location.href;
       window.scrollTo(0, state?.scroll ?? 0);
     } catch {
       // A failed restore (fetch error or no #page-content): stay put, as a
@@ -185,7 +207,7 @@ if (container !== null) {
     }
 
     // A same-document link (e.g. an in-page anchor): let the browser do it.
-    if (url.pathname === location.pathname && url.search === location.search) {
+    if (samePage(url.href, location.href)) {
       return;
     }
     if (!isSameSite(url.href)) {
@@ -197,7 +219,25 @@ if (container !== null) {
   };
 
   document.addEventListener('click', onClick);
+  /**
+   * Back/forward — and fragment navigations too: the HTML spec says browsers
+   * must fire popstate for same-document navigations, so a click on an
+   * in-page anchor (e.g. a footnote reference) lands here. Those are left
+   * to the browser, which has already scrolled to the target: re-rendering
+   * would waste a fetch, swap the DOM (losing focus, task checkboxes, ...),
+   * and drop the scroll to the top. A fragment traversal is a browser-made
+   * history entry (null state) with a fragment, on the page already in the
+   * container.
+   */
   window.addEventListener('popstate', () => {
+    if (
+      samePage(location.href, pageUrl) &&
+      history.state === null &&
+      location.hash.length > 1
+    ) {
+      pageUrl = location.href;
+      return;
+    }
     void restore();
   });
 }
