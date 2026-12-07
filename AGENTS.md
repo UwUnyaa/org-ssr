@@ -32,18 +32,28 @@ Main components and how they relate:
 - **Rendering** — `src/entry-ssr.tsx` (SSR: builds the index + every entry as
   HTML), `src/main.tsx` (dev: renders one page with HMR), and
   `src/org-components.tsx` (the shared orga component map used by both).
-- **SPA layer** — `src/spa.ts`: a framework-free script shipped as `spa.js`
-  that turns the static pages into an SPA (swaps `#page-content` on same-site
-  link clicks). The site still works fully with JavaScript disabled.
+- **SPA layer** — `src/spa.ts`: a framework-free script, shipped as the
+  content-hashed `spa.<hash>.js`, that turns the static pages into an SPA
+  (swaps `#page-content` on same-site link clicks; falls back to a full page
+  load when the fetch fails or the page is from a different release — the
+  `org-ssg-build` meta tag). The site still works fully with JavaScript
+  disabled.
 - **Build glue** — `vite.config.ts` (Vite + orga + dates plugin),
-  `vite.dates.ts` (exposes entry mtimes as a virtual module), and
-  `make-static.mjs` (wraps each rendered page in the document shell and writes
-  it to `dist-ssr/`).
+  `vite.dates.ts` (exposes entry mtimes as a virtual module),
+  `fingerprint.cjs` (the build fingerprints and the freshness rule — pure,
+  unit-tested, typed by `fingerprint.d.cts`), and `make-static.mjs` (the
+  incremental emit stage: stamps each page with its fingerprints as meta
+  tags, skips fresh pages, regenerates stale or missing ones, and prunes
+  stale pages and old bundles from `dist-ssr/`).
 - **Layout** — `src/components/`: `Header`, `Footer`, `Page`, `IndexPage`.
 
 Data flow: `.org` file → orga (React component) → `renderToString` → HTML string
-→ `make-static.mjs` (shell + CSS) → `dist-ssr/<slug>/index.html` (entries) or
+→ `make-static.mjs` (shell + minified CSS + fingerprint meta tags; only the
+stale or missing pages are written, and stale pages and old bundles are
+pruned) → `dist-ssr/<slug>/index.html` (entries) or
 `dist-ssr/pages/<slug>/index.html` (pages; React components skip orga).
+The client script is built separately: `spa.ts` → `dist-ssr/spa.<hash>.js`,
+the name the shell's `<script>` tag points at.
 
 ## Commands
 
@@ -53,14 +63,17 @@ repository root.
 ```sh
 npm install              # install dependencies
 npm run dev              # Vite dev server with HMR (renders one page)
-npm run build            # type-check, render SSR, emit dist-ssr/
+npm run build            # type-check, render SSR, emit/update dist-ssr/ (incremental)
+npm run clean            # remove dist-ssr/ (a from-scratch build is clean, then build)
 npm run preview          # serve the production build locally
 ```
 
 `npm run build` expands to: `tsc -b` (type-check all project references) →
-`vite build` (client bundle: `spa.ts` → `spa.js`) →
-`vite build --ssr src/entry-ssr.tsx --emptyOutDir=false` (SSR bundle →
-`entry-ssr.js`) → `node make-static.mjs` (write the static pages).
+`vite build` (client bundle: `spa.ts` → `spa.<hash>.js`) →
+`vite build --ssr src/entry-ssr.tsx` (SSR bundle → `entry-ssr.js`) →
+`node make-static.mjs` (write the stale or missing pages, prune the stale).
+The build never wipes `dist-ssr/` (`emptyOutDir: false` in `vite.config.ts`),
+so a from-scratch build is `npm run clean && npm run build`.
 
 Validation / tooling:
 
@@ -106,10 +119,13 @@ site, so it catches changes that compile but break a page.
 - **Language/runtime:** TypeScript (~5.9, project references via `tsconfig.json`),
   compiled with `tsc -b`. Node runs the toolchain; `package.json` sets no
   `engines` pin, and the dev environment used Node v26.
-- **Build:** Vite 8 — dev server, client bundle, and SSR build.
+- **Build:** Vite 8 — dev server, client bundle (`spa.<hash>.js`), and SSR
+  build; plus the Node-side incremental emit stage (`make-static.mjs` +
+  `fingerprint.cjs`) and `lightningcss` for minifying the inlined CSS.
 - **UI:** React 19 + React DOM 19, used as a server-side templating engine
   (rendered to static HTML at build time — no client-side React). JSX uses the
-  automatic runtime (`"jsx": "react-jsx"`); there is no `import React`.
+  automatic runtime (`"jsx": "react-jsx"`); there is no `import React`. Code
+  blocks are syntax-highlighted at render time with `highlight.js`.
 - **Content:** org-mode, compiled to React by orga (`@orgajs/rollup`).
 - **Linting:** ESLint 10 (flat config, `eslint.config.js`) with
   `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`,
@@ -130,9 +146,11 @@ site, so it catches changes that compile but break a page.
 ├── index.html             # dev-server entry HTML (dev only)
 ├── package.json           # scripts, deps, overrides
 ├── package-lock.json      # npm lockfile (generated — do not edit by hand)
-├── vite.config.ts         # Vite + orga + dates plugin; client entry is src/spa.ts
+├── vite.config.ts         # Vite + orga + dates plugin; client entry src/spa.ts → spa.<hash>.js, emptyOutDir off
 ├── vite.dates.ts          # Vite plugin: entry mtimes → virtual module
-├── make-static.mjs        # writes dist-ssr/ pages from the SSR bundle
+├── fingerprint.cjs        # build fingerprints + freshness rule (pure, Node-side; see fingerprint.d.cts)
+├── fingerprint.d.cts      # ambient types for fingerprint.cjs
+├── make-static.mjs        # incremental emit: stamp fingerprints, write stale/missing pages, prune stale files
 ├── jest.config.js         # Jest: Babel transform, stubs, coverage config
 ├── eslint.config.js       # ESLint flat config
 ├── .prettierrc.json       # Prettier options
@@ -145,10 +163,12 @@ site, so it catches changes that compile but break a page.
 │   ├── pages.ts           # page discovery (pages/), exposes site.pages
 │   ├── entry-ssr.tsx      # SSR entry: index + every entry as HTML
 │   ├── main.tsx           # dev entry (HMR, one page)
-│   ├── spa.ts             # the SPA layer, shipped as spa.js
-│   ├── org-components.tsx # orga component map shared by dev + SSR
+│   ├── spa.ts             # the SPA layer, shipped as spa.<hash>.js
+│   ├── org-components.tsx # orga component map shared by dev + SSR (highlight.js for code blocks)
 │   ├── virtual.d.ts       # ambient type for the dates virtual module
 │   ├── org.d.ts           # ambient type for *.org imports
+│   ├── test-glob.d.ts     # ambient type for the import.meta.glob test bridge
+│   ├── jest-dom.d.ts      # Testing Library jest-dom matchers for TS
 │   ├── index.css          # base styles, theme vars, layout + index styles
 │   ├── components/        # Header, Footer, Page, IndexPage (one per file)
 │   └── *.test.{ts,tsx}    # unit tests, colocated with the code
@@ -176,7 +196,7 @@ Where changes go:
 - **Change org-mode output styling** (e.g. `h1` → `org-h1`) →
   `src/org-components.tsx` and `src/index.css`.
 - **Change the build pipeline** → `vite.config.ts`, `vite.dates.ts`,
-  `make-static.mjs`.
+  `fingerprint.cjs`, `make-static.mjs`.
 - **Add a test** → colocate it as `src/<name>.test.ts(x)`; add any needed Jest
   stubs in `test/`.
 
@@ -224,10 +244,10 @@ export default Box;
 - **Layout:** unit tests live next to the code they cover, as `*.test.ts` /
   `*.test.tsx` under `src/`. Jest runs them in a jsdom environment with
   Testing Library.
-- **Two kinds of test:** DOM/component tests (`Page.test.tsx`,
-  `org-components.test.tsx`) and behavior tests for the SPA (`spa.test.ts`,
-  `spa-no-container.test.ts`), plus pure-logic tests (`site.test.ts`,
-  `pages.test.tsx`).
+- **Two kinds of test:** DOM/component tests (`Header.test.tsx`,
+  `Page.test.tsx`, `org-components.test.tsx`) and behavior tests for the SPA
+  (`spa.test.ts`, `spa-no-container.test.ts`), plus pure-logic tests
+  (`site.test.ts`, `pages.test.tsx`, `build-fingerprint.test.ts`).
 - **Running:**
   - Full suite: `npm test`.
   - Focused: `npx jest src/site.test.ts`, or add `-t "name"` to filter by test.
@@ -290,7 +310,7 @@ tests`, `Resolve audit issues`. Match that tone.
 - Adding or upgrading any dependency (this touches `package-lock.json` and the
   `overrides` block).
 - Changing the build pipeline (`vite.config.ts`, `vite.dates.ts`,
-  `make-static.mjs`) or the Jest/Vite bridge in `test/`.
+  `fingerprint.cjs`, `make-static.mjs`) or the Jest/Vite bridge in `test/`.
 - Changing the content model or public shape (`Entry`/`Site` in `src/site.ts`,
   front-matter fields, the generated HTML shell).
 - Changing SPA behavior in `src/spa.ts` (it is the shipped client script).
