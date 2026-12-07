@@ -39,15 +39,17 @@ const { pages, site } = await import('./dist-ssr/entry-ssr.js');
 
 // The one stylesheet, inlined into every page's <style> tag. Minify it
 // (lightningcss, a Vite dependency) so the shipped HTML carries the compact
-// form while src/index.css stays readable. draft.nesting keeps the native CSS
-// nesting the source uses — matching what the previously-raw inline CSS
-// already required of modern browsers.
+// form while src/index.css stays readable. `targets` points at old browsers so
+// the output stays old-compatible: plain rgba() and max-width (not 8-digit hex
+// or range media queries), and any nested rules flattened. The page degrades
+// gracefully in old browsers instead of relying on new CSS features.
 const cssSource = readFileSync(new URL('src/index.css', root), 'utf8');
+const cssTargets = { ie: 11, edge: 18, firefox: 52, safari: 10, chrome: 49 };
 const css = minifyCss({
   filename: 'src/index.css',
   code: Buffer.from(cssSource),
   minify: true,
-  draft: { nesting: true },
+  targets: cssTargets,
 }).code.toString();
 
 // Escape text that goes into the <title> element and the description attribute.

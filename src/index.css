@@ -1,81 +1,34 @@
+/*
+ * Old-browser friendly: no custom properties and no nested rules. Dark mode
+ * (below) and the responsive tweaks are plain top-level @media blocks that old
+ * browsers simply ignore, so the page degrades to the light theme instead of
+ * breaking. The monospace stack is set once on :root and inherited everywhere;
+ * code/pre re-assert it (font-family: inherit) because their UA default would
+ * otherwise win over inheritance.
+ */
+
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
-
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  /* Syntax highlighting palette (light). */
-  --hljs-fg: #24292e;
-  --hljs-keyword: #d73a49;
-  --hljs-entity: #6f42c1;
-  --hljs-const: #005cc5;
-  --hljs-string: #032f62;
-  --hljs-builtin: #e36209;
-  --hljs-comment: #6a737d;
-  --hljs-tag: #22863a;
-  --hljs-section: #005cc5;
-  --hljs-bullet: #735c0f;
-  --hljs-addition: #22863a;
-  --hljs-addition-bg: #f0fff4;
-  --hljs-deletion: #b31d28;
-  --hljs-deletion-bg: #ffeef0;
-
-  font: 18px/145% var(--sans);
+  font:
+    18px/145% 'DejaVu Sans Mono',
+    Menlo,
+    monospace;
   letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
+  color: #6b6375;
+  background: #fff;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
 
-  @media (max-width: 1024px) {
+@media (max-width: 1024px) {
+  :root {
     font-size: 16px;
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-
-    /* Syntax highlighting palette (dark). */
-    --hljs-fg: #c9d1d9;
-    --hljs-keyword: #ff7b72;
-    --hljs-entity: #d2a8ff;
-    --hljs-const: #79c0ff;
-    --hljs-string: #a5d6ff;
-    --hljs-builtin: #ffa657;
-    --hljs-comment: #8b949e;
-    --hljs-tag: #7ee787;
-    --hljs-section: #1f6feb;
-    --hljs-bullet: #f2cc60;
-    --hljs-addition: #aff5b4;
-    --hljs-addition-bg: #033a16;
-    --hljs-deletion: #ffdcd7;
-    --hljs-deletion-bg: #67060c;
-  }
+body {
+  margin: 0;
 }
 
 #page-content {
@@ -83,55 +36,65 @@
   max-width: 100%;
   margin: 0 auto;
   text-align: left;
-  border-inline: 1px solid var(--border);
+  border-left: 1px solid #e5e4e7;
+  border-right: 1px solid #e5e4e7;
+  min-height: 100vh;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
 }
 
-body {
-  margin: 0;
-}
-
 h1,
 h2 {
-  font-family: var(--heading);
   font-weight: 500;
-  color: var(--text-h);
+  color: #08060d;
 }
 
 h1 {
   font-size: 56px;
   letter-spacing: -1.68px;
   margin: 32px 0;
-  @media (max-width: 1024px) {
+}
+
+@media (max-width: 1024px) {
+  h1 {
     font-size: 36px;
     margin: 20px 0;
   }
 }
+
 h2 {
   font-size: 24px;
   line-height: 118%;
   letter-spacing: -0.24px;
   margin: 0 0 8px;
-  @media (max-width: 1024px) {
+}
+
+@media (max-width: 1024px) {
+  h2 {
     font-size: 20px;
   }
 }
+
 p {
   margin: 0;
 }
 
+/* code/pre carry a UA font-family default; inherit the :root stack instead. */
+code,
+pre {
+  font-family: inherit;
+}
+
 code {
-  font-family: var(--mono);
   font-size: 15px;
   line-height: 135%;
   display: inline-flex;
   padding: 4px 8px;
   border-radius: 4px;
-  color: var(--text-h);
-  background: var(--code-bg);
+  color: #08060d;
+  background: #f4f3ec;
 }
 
 /* Source blocks: a monospace pane that scrolls horizontally when wide. */
@@ -149,9 +112,8 @@ pre > code.hljs {
   display: block;
   padding: 16px;
   border-radius: 6px;
-  background: var(--code-bg);
-  color: var(--hljs-fg);
-  font-family: var(--mono);
+  background: #f4f3ec;
+  color: #24292e;
   font-size: 15px;
   line-height: 145%;
 }
@@ -160,8 +122,8 @@ pre > code.hljs {
 pre.example {
   padding: 16px;
   border-radius: 6px;
-  background: var(--code-bg);
-  color: var(--text-h);
+  background: #f4f3ec;
+  color: #08060d;
 }
 
 /* ---- Syntax highlighting (highlight.js, applied at build time) --------- */
@@ -172,13 +134,13 @@ pre.example {
 .hljs-template-variable,
 .hljs-type,
 .hljs-variable.language_ {
-  color: var(--hljs-keyword);
+  color: #d73a49;
 }
 
 .hljs-title,
 .hljs-title.class_,
 .hljs-title.function_ {
-  color: var(--hljs-entity);
+  color: #6f42c1;
 }
 
 .hljs-attr,
@@ -191,40 +153,40 @@ pre.example {
 .hljs-selector-attr,
 .hljs-selector-class,
 .hljs-selector-id {
-  color: var(--hljs-const);
+  color: #005cc5;
 }
 
 .hljs-regexp,
 .hljs-string,
 .hljs-meta .hljs-string {
-  color: var(--hljs-string);
+  color: #032f62;
 }
 
 .hljs-built_in,
 .hljs-symbol {
-  color: var(--hljs-builtin);
+  color: #e36209;
 }
 
 .hljs-comment,
 .hljs-code,
 .hljs-formula {
-  color: var(--hljs-comment);
+  color: #6a737d;
 }
 
 .hljs-name,
 .hljs-quote,
 .hljs-selector-tag,
 .hljs-selector-pseudo {
-  color: var(--hljs-tag);
+  color: #22863a;
 }
 
 .hljs-section {
-  color: var(--hljs-section);
+  color: #005cc5;
   font-weight: bold;
 }
 
 .hljs-bullet {
-  color: var(--hljs-bullet);
+  color: #735c0f;
 }
 
 .hljs-emphasis {
@@ -236,13 +198,13 @@ pre.example {
 }
 
 .hljs-addition {
-  color: var(--hljs-addition);
-  background-color: var(--hljs-addition-bg);
+  color: #22863a;
+  background-color: #f0fff4;
 }
 
 .hljs-deletion {
-  color: var(--hljs-deletion);
-  background-color: var(--hljs-deletion-bg);
+  color: #b31d28;
+  background-color: #ffeef0;
 }
 
 /* ---- Layout: main content, header, footer ----------------------------- */
@@ -254,7 +216,7 @@ main.page__main {
 }
 
 .site-header {
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid #e5e4e7;
 }
 .site-header__inner {
   display: flex;
@@ -264,11 +226,10 @@ main.page__main {
   padding: 14px 24px;
 }
 .site-header__brand {
-  font-family: var(--heading);
   font-weight: 600;
   font-size: 18px;
   line-height: 1.2;
-  color: var(--text-h);
+  color: #08060d;
   text-decoration: none;
 }
 .site-header__nav {
@@ -276,26 +237,26 @@ main.page__main {
   gap: 8px;
 }
 .site-header__link {
-  color: var(--text);
+  color: #6b6375;
   text-decoration: none;
   font-size: 15px;
   padding: 4px 10px;
   border-radius: 4px;
 }
 .site-header__link:hover {
-  color: var(--text-h);
-  background: var(--accent-bg);
+  color: #08060d;
+  background: rgba(170, 59, 255, 0.1);
 }
 
 .site-footer {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid #e5e4e7;
 }
 .site-footer__inner {
   padding: 14px 24px;
 }
 .site-footer__text {
   font-size: 14px;
-  color: var(--text);
+  color: #6b6375;
 }
 
 /* ---- Index: listing of a site's documents ----------------------------- */
@@ -307,20 +268,20 @@ main.page__main {
 }
 .index__subtitle {
   margin: 0 0 24px;
-  color: var(--text);
+  color: #6b6375;
 }
 .index__empty {
   margin: 8px 0 0;
-  color: var(--text);
+  color: #6b6375;
 }
 .index__list {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid #e5e4e7;
 }
 .index__item + .index__item {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid #e5e4e7;
 }
 .index__link {
   display: flex;
@@ -330,20 +291,20 @@ main.page__main {
   text-decoration: none;
 }
 .index__link:hover {
-  background: var(--accent-bg);
+  background: rgba(170, 59, 255, 0.1);
 }
 .index__link-title {
   font-size: 18px;
   font-weight: 500;
-  color: var(--text-h);
+  color: #08060d;
 }
 .index__link-desc {
   font-size: 15px;
-  color: var(--text);
+  color: #6b6375;
 }
 .index__date {
   font-size: 14px;
-  color: var(--text);
+  color: #6b6375;
 }
 
 /* ---- Entry date -------------------------------------------------------- */
@@ -351,5 +312,145 @@ main.page__main {
 .page__date {
   margin: 8px 0 0;
   font-size: 15px;
-  color: var(--text);
+  color: #6b6375;
+}
+
+/* ---- Dark theme (progressive enhancement) ----------------------------
+   Browsers without prefers-color-scheme ignore the whole block and keep the
+   light theme. Without custom properties to override, each affected rule is
+   restated with its dark value. */
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color: #9ca3af;
+    background: #16171d;
+  }
+  #page-content {
+    border-left-color: #2e303a;
+    border-right-color: #2e303a;
+  }
+  h1,
+  h2 {
+    color: #f3f4f6;
+  }
+  code {
+    color: #f3f4f6;
+    background: #1f2028;
+  }
+  pre > code.hljs {
+    color: #c9d1d9;
+    background: #1f2028;
+  }
+  pre.example {
+    color: #f3f4f6;
+    background: #1f2028;
+  }
+
+  .hljs-keyword,
+  .hljs-doctag,
+  .hljs-template-tag,
+  .hljs-template-variable,
+  .hljs-type,
+  .hljs-variable.language_ {
+    color: #ff7b72;
+  }
+  .hljs-title,
+  .hljs-title.class_,
+  .hljs-title.function_ {
+    color: #d2a8ff;
+  }
+  .hljs-attr,
+  .hljs-attribute,
+  .hljs-literal,
+  .hljs-meta,
+  .hljs-number,
+  .hljs-operator,
+  .hljs-variable,
+  .hljs-selector-attr,
+  .hljs-selector-class,
+  .hljs-selector-id {
+    color: #79c0ff;
+  }
+  .hljs-regexp,
+  .hljs-string,
+  .hljs-meta .hljs-string {
+    color: #a5d6ff;
+  }
+  .hljs-built_in,
+  .hljs-symbol {
+    color: #ffa657;
+  }
+  .hljs-comment,
+  .hljs-code,
+  .hljs-formula {
+    color: #8b949e;
+  }
+  .hljs-name,
+  .hljs-quote,
+  .hljs-selector-tag,
+  .hljs-selector-pseudo {
+    color: #7ee787;
+  }
+  .hljs-section {
+    color: #1f6feb;
+  }
+  .hljs-bullet {
+    color: #f2cc60;
+  }
+  .hljs-addition {
+    color: #aff5b4;
+    background-color: #033a16;
+  }
+  .hljs-deletion {
+    color: #ffdcd7;
+    background-color: #67060c;
+  }
+
+  .site-header {
+    border-bottom-color: #2e303a;
+  }
+  .site-header__brand {
+    color: #f3f4f6;
+  }
+  .site-header__link {
+    color: #9ca3af;
+  }
+  .site-header__link:hover {
+    color: #f3f4f6;
+    background: rgba(192, 132, 252, 0.15);
+  }
+  .site-footer {
+    border-top-color: #2e303a;
+  }
+  .site-footer__text {
+    color: #9ca3af;
+  }
+
+  .index__subtitle {
+    color: #9ca3af;
+  }
+  .index__empty {
+    color: #9ca3af;
+  }
+  .index__list {
+    border-top-color: #2e303a;
+  }
+  .index__item + .index__item {
+    border-top-color: #2e303a;
+  }
+  .index__link:hover {
+    background: rgba(192, 132, 252, 0.15);
+  }
+  .index__link-title {
+    color: #f3f4f6;
+  }
+  .index__link-desc {
+    color: #9ca3af;
+  }
+  .index__date {
+    color: #9ca3af;
+  }
+  .page__date {
+    color: #9ca3af;
+  }
 }
