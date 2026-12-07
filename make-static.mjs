@@ -20,6 +20,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
+import { transform as minifyCss } from 'lightningcss';
 import {
   contentHash,
   fingerprintEntries,
@@ -36,7 +37,18 @@ const rootPath = fileURLToPath(root);
 const distPath = fileURLToPath(distRoot);
 const { pages, site } = await import('./dist-ssr/entry-ssr.js');
 
-const css = readFileSync(new URL('src/index.css', root), 'utf8');
+// The one stylesheet, inlined into every page's <style> tag. Minify it
+// (lightningcss, a Vite dependency) so the shipped HTML carries the compact
+// form while src/index.css stays readable. draft.nesting keeps the native CSS
+// nesting the source uses — matching what the previously-raw inline CSS
+// already required of modern browsers.
+const cssSource = readFileSync(new URL('src/index.css', root), 'utf8');
+const css = minifyCss({
+  filename: 'src/index.css',
+  code: Buffer.from(cssSource),
+  minify: true,
+  draft: { nesting: true },
+}).code.toString();
 
 // Escape text that goes into the <title> element and the description attribute.
 const escapeHtml = (value) =>
