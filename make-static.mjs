@@ -209,7 +209,7 @@ const shell = (title, description, body, tags) =>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 ${tags}
     <meta name="description" content="${escapeHtml(description)}" />
-    <script type="module" src="${scriptSrc}"></script>
+    <script type="module" defer src="${scriptSrc}"></script>
     <title>${escapeHtml(title)}</title>
     <style>
 ${css}
