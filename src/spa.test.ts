@@ -1,4 +1,22 @@
+import { setCurrentPage } from './spa-current-page.ts';
 import { waitFor } from '@testing-library/dom';
+
+/**
+ * The SPA's "current page" (see spa-current-page.ts) is module state that
+ * persists across tests in a single module instance. The suite stands in for
+ * it so each scenario can start from a known "current page" instead of
+ * inheriting the previous test's state, and so the page the SPA believes it is
+ * on stays under the test's control.
+ */
+jest.mock('./spa-current-page.ts', () => {
+  let currentPage = '/';
+  return {
+    getCurrentPage: (): string => currentPage,
+    setCurrentPage: (url: string): void => {
+      currentPage = url;
+    },
+  };
+});
 
 /**
  * Tests for the SPA layer (spa.ts).
@@ -145,6 +163,10 @@ beforeAll(async () => {
 beforeEach(() => {
   // Back to the home page, as the site would serve it.
   window.history.replaceState(null, '', '/');
+  // The SPA's "current page" persists across tests in a single module instance;
+  // reset it to the (home) page so each scenario starts from a known "current
+  // page" rather than inheriting the previous test's state.
+  setCurrentPage('/');
   document.title = 'Home';
   container.innerHTML = '<p>Home</p>';
   const spaRoot = document.head.querySelector('meta[name="spa-root"]');
@@ -476,6 +498,34 @@ describe('back and forward (popstate)', () => {
     const scrolls = scrollToMock.mock.calls.length;
 
     window.history.pushState(null, '', '/page-two/#notes');
+    window.dispatchEvent(new Event('popstate'));
+    await flush();
+
+    expect(fetchMock.mock.calls.length).toBe(fetches);
+    expect(scrollToMock.mock.calls.length).toBe(scrolls);
+    expect(document.title).toBe('Page two');
+  });
+
+  it('treats a back-off-fragment traversal as the same page, too', async () => {
+    // Being on the page after a visit, a forward fragment traversal and then
+    // the browser moving back to the un-fragmented page (a non-null-state,
+    // no-hash entry) are all the same page: the container already has the
+    // content, so the back step must not re-fetch either.
+    fetchMock.mockResolvedValue(
+      response(
+        pageHtml('Page two', '<p>Page two</p><h2 id="notes">Notes</h2>'),
+      ),
+    );
+    click(link('/page-two/'));
+    await waitFor(() => expect(pushStateSpy).toHaveBeenCalled());
+
+    window.history.pushState(null, '', '/page-two/#notes');
+    window.dispatchEvent(new Event('popstate'));
+    await flush();
+    const fetches = fetchMock.mock.calls.length;
+    const scrolls = scrollToMock.mock.calls.length;
+
+    window.history.replaceState({ scroll: 0 }, '', '/page-two/');
     window.dispatchEvent(new Event('popstate'));
     await flush();
 
