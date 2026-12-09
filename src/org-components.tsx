@@ -1,3 +1,4 @@
+import { isValidElement } from 'react';
 import type { ReactNode } from 'react';
 import hljs from 'highlight.js';
 
@@ -49,5 +50,25 @@ export const components = {
       );
     }
     return <code className={`hljs ${className}`}>{children}</code>;
+  },
+  // orga renders a task item as <li><input type="checkbox" .../>text</li> — the
+  // checkbox and its text are siblings with no label, so the input has no
+  // accessible name. A task item is the <li> whose first child is that checkbox
+  // input; wrap the item in a <label> so the checkbox is labelled (implicit
+  // association). Plain list items — first child not a checkbox — render as-is.
+  li: ({ children }: { children?: ReactNode }) => {
+    const first = Array.isArray(children) ? children[0] : children;
+    const isTaskItem =
+      isValidElement<{ type?: string }>(first) &&
+      first.type === 'input' &&
+      first.props.type === 'checkbox';
+    if (!isTaskItem) {
+      return <li>{children}</li>;
+    }
+    return (
+      <li>
+        <label>{children}</label>
+      </li>
+    );
   },
 };

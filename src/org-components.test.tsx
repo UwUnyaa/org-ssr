@@ -56,4 +56,36 @@ describe('org component map', () => {
       expect(container.querySelector('span')).toBeNull();
     });
   });
+
+  describe('li (task items)', () => {
+    it('labels a task item so the checkbox has an accessible name', () => {
+      render(
+        <components.li>
+          <input type="checkbox" disabled />
+          Unchecked task
+        </components.li>,
+      );
+      // The implicit <label> gives the checkbox the item's text as its name.
+      const box = screen.getByRole('checkbox', { name: 'Unchecked task' });
+      expect(box).toBeDisabled();
+    });
+
+    it('wraps the whole item (input + text) in one label', () => {
+      const { container } = render(
+        <components.li>
+          <input type="checkbox" disabled />A task with <code>inline code</code>
+        </components.li>,
+      );
+      const label = container.querySelector('li > label');
+      expect(label).not.toBeNull();
+      expect(label?.querySelector('input')).not.toBeNull();
+      expect(label).toHaveTextContent('A task with');
+    });
+
+    it('leaves a plain list item unlabelled', () => {
+      const { container } = render(<components.li>Apple</components.li>);
+      expect(container.querySelector('label')).toBeNull();
+      expect(container.querySelector('li')).toHaveTextContent('Apple');
+    });
+  });
 });
