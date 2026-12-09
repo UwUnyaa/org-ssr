@@ -427,17 +427,19 @@ describe('back and forward (popstate)', () => {
     await waitFor(() => expect(scrollToMock).toHaveBeenCalledWith(0, 0));
   });
 
-  it('does nothing when the page cannot be loaded', async () => {
+  it('forces a full reload when the page cannot be loaded', async () => {
+    // A flaky-connection case: back/forward already moved the URL to the
+    // target page, so a failed re-fetch must force a reload (which re-fetches
+    // it) rather than leaving the previous page's content in the container.
     fetchMock.mockResolvedValue(
       response(pageHtml('Page two', '<p>Page two</p>'), { status: 500 }),
     );
     window.history.replaceState({ scroll: 250 }, '', '/page-two/');
     window.dispatchEvent(new Event('popstate'));
-    await flush();
+    await waitFor(() => expect(fallbackCalls(consoleErrorSpy)).toBe(1));
 
     expect(document.title).toBe('Home');
     expect(scrollToMock).not.toHaveBeenCalled();
-    expect(fallbackCalls(consoleErrorSpy)).toBe(0);
   });
 
   it('ignores a popstate while a restore is in flight', async () => {

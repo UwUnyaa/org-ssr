@@ -170,8 +170,11 @@ if (container !== null) {
       pageUrl = location.href;
       window.scrollTo(0, state?.scroll ?? 0);
     } catch {
-      // A failed restore (fetch error or no #page-content): stay put, as a
-      // failed back/forward is not a reason to force a page load.
+      // A failed load (e.g. a flaky connection) or a page with no
+      // #page-content: the URL already points at the target page (back/forward
+      // changed it), so a full reload re-fetches it, rather than leaving the
+      // stale content of the previous page in the container.
+      location.reload();
     } finally {
       busy = false;
     }
